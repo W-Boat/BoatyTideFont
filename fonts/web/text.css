@@ -1,0 +1,22 @@
+/* Boaty Tide · licensed under the SIL Open Font License 1.1 */
+@font-face{font-family:"Boaty Tide";font-weight:300;src:url("./BoatyTide-Light.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Boaty Tide";font-weight:400;src:url("./BoatyTide-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Boaty Tide";font-weight:500;src:url("./BoatyTide-Medium.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Boaty Tide";font-weight:600;src:url("./BoatyTide-SemiBold.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Boaty Tide";font-weight:700;src:url("./BoatyTide-Bold.woff2") format("woff2");font-display:swap}
+.boaty-text,.boaty-title,.boaty-regular,.boaty-medium,.boaty-light,.boaty-book,.boaty-semibold,.boaty-bold {
+  font-family: "Boaty Tide", sans-serif;
+  font-synthesis: none;
+  font-kerning: normal;
+  font-variant-emoji: text;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  font-weight: 400;
+}
+.boaty-light,.boaty-book {font-weight: 300}
+.boaty-medium {font-weight: 500}
+.boaty-semibold {font-weight: 600}
+.boaty-bold,.boaty-title {font-weight: 700;line-height:1.4;line-break:normal;overflow-wrap:normal}
+.boaty-title {line-height:1.25}
+.boaty-sail {font-feature-settings: "ss01" 1}

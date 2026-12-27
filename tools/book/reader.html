@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f8f2">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sail.svg">
+  <link rel="apple-touch-icon" href="../assets/touch.png">
+  <meta name="description" content="翻阅舟汐体设计手册，比较五档字重和 GRAD 墨色，查看字形度量和船票、书页、明信片上的排印实例。">
+  <title>设计手册 · 舟汐体 Boaty Tide</title>
+  <link rel="stylesheet" href="../assets/common.css">
+  <link rel="stylesheet" href="reader.css">
+  <script src="../assets/common.js" defer></script>
+  <script src="reader.js" defer></script>
+</head>
+<body>
+  <header data-nav="manual" data-root="../"></header>
+  <main id="main" class="wrap">
+    <div class="toolbar">
+      <h1>设计手册</h1>
+      <nav class="paging" aria-label="翻页" hidden>
+        <button id="prev" aria-label="上一页" aria-keyshortcuts="ArrowLeft" title="上一页（←）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3l8-8M3 12l8 8"/></svg></button>
+        <span id="progress" aria-live="polite" aria-atomic="true"></span>
+        <button id="next" aria-label="下一页" aria-keyshortcuts="ArrowRight" title="下一页（→）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18l-8-8m8 8-8 8"/></svg></button>
+      </nav>
+      <div class="zoom" role="group" aria-label="缩放" hidden>
+        <button id="smaller" aria-label="缩小" title="缩小（−）">−</button>
+        <button id="scale" aria-label="还原大小" title="还原大小（0）">100%</button>
+        <button id="larger" aria-label="放大" title="放大（+）">+</button>
+      </div>
+      <button id="contents-toggle" aria-expanded="false" aria-controls="chapters" hidden>目录</button>
+      <a class="pdf" href="BoatyTide.pdf" download>下载 PDF</a>
+    </div>
+    <div class="reader" hidden>
+      <nav id="chapters" aria-label="手册目录"></nav>
+      <div id="viewport" role="region" aria-label="手册内页" tabindex="0">
+        <div id="paper"></div>
+      </div>
+    </div>
+    <noscript><a href="BoatyTide.pdf">打开设计手册（PDF）</a></noscript>
+    <template id="edition">
+      <link rel="stylesheet" href="pages.css">
+      <link rel="stylesheet" href="narrow.css">
+      <div class="book"><!-- PAGES --></div>
+    </template>
+  </main>
+</body>
+</html>

@@ -1,0 +1,318 @@
+.library {
+  display: grid;
+  grid-template:
+    'heading filters' auto
+    'loupe links' auto
+    'loupe drawer' 1fr
+    'atlas help' auto / minmax(267px, 30%) minmax(0, 1fr);
+  column-gap: clamp(36px, 5.4vw, 100px);
+  align-items: start;
+  margin-block: clamp(38px, 4.1vw, 75px) 72px;
+}
+.library h1 {
+  grid-area: heading;
+  font-size: clamp(43px, 4vw, 68px);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  margin: 0 0 .44em -.035em;
+}
+.filters {
+  grid-area: filters;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15em, 35%);
+  gap: clamp(16px, 2vw, 36px);
+  margin-top: .32em;
+}
+.search, #blocksButton {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--ink);
+  height: clamp(44px, 4vw, 58px);
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.search { gap: 14px }
+#search:focus, #blocksButton:focus { outline: none }
+.search:focus-within, .filters #blocksButton:focus-visible {
+  border-color: var(--accent);
+  box-shadow: inset 0 -1px var(--accent);
+}
+.search svg, .page-turn svg, #closeProof svg {
+  display: block;
+  width: 1.22em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#search {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  font-size: clamp(17px, 1.34vw, 22px);
+  caret-color: var(--accent);
+}
+#search::placeholder { opacity: 1; color: var(--soft) }
+#blocksList { left: auto; right: 0 }
+#links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(16px, 1.25vw, 19px);
+  margin-bottom: clamp(12px, 1.1vw, 20px);
+}
+#links { grid-area: links }
+#links button { min-height: 44px; white-space: nowrap; position: relative }
+#links button::after {
+  content: '';
+  position: absolute;
+  height: 2px;
+  bottom: 5px;
+  left: 0;
+  right: 0;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transition: transform .18s var(--ease);
+}
+#links button[aria-pressed=true] { color: var(--accent) }
+#links button[aria-pressed=true]::after { transform: scaleX(1) }
+#gridWeights { margin: 0 0 12px; padding:0 9px }
+#faceRange{appearance:none;display:block;height:30px;width:100%;margin:0;background:linear-gradient(to right,var(--accent) 0 var(--fill),var(--rule) var(--fill) 100%) center/100% 2px no-repeat}
+#faceRange::-webkit-slider-thumb{appearance:none;border:0;width:14px;height:14px;background:var(--accent);border-radius:50%;transition:transform .18s var(--ease)}
+#faceRange::-moz-range-thumb{border:0;width:14px;height:14px;background:var(--accent);border-radius:50%}
+#faceRange:is(:active,:hover,:focus-visible)::-webkit-slider-thumb{transform:scale(1.25)}
+#ticks{display:flex;justify-content:space-between;margin:-3px -9px 0;line-height:1.6;font-variant-numeric:tabular-nums;color:var(--soft);font-size:16px}
+#ticks span{cursor:pointer;transition:color .16s}
+#ticks .active,#ticks span:hover{color:var(--accent);font-weight:500}
+.loupe { grid-area: loupe; min-width: 0 }
+#detail {
+  display: block;
+  width: 100%;
+  height: clamp(238px, 22.6vw, 380px);
+  cursor: zoom-in;
+}
+#detail:not(:disabled):hover, #proofList button:hover { color: var(--ink) }
+#detail svg, #proofList svg { display: block; height: 100%; width: 100% }
+.glyph { font-family: Tide; font-feature-settings: 'locl' 0; font-variant-emoji: text }
+.glyph.waiting, #cells button.waiting { color: transparent; fill: transparent }
+.frame, .diagonals, .measure {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.frame { stroke-opacity: .4 }
+.diagonals { stroke-dasharray: 4 5; stroke-opacity: .23 }
+.measure { stroke-opacity: .75 }
+.meta { margin: clamp(14px, 1.4vw, 23px) 0 0 }
+.metrics, .actions, .pager, .page-turn, .proof-turn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5em;
+}
+.metrics { flex-wrap: wrap; row-gap: 0 }
+#cp { font-size: clamp(21px, 1.75vw, 30px); line-height: 1.4; font-weight: 500 }
+#advance, #subname, #count, #pages, #proofName, #proofIndex, #proofList small { color: var(--soft) }
+#advance { white-space: nowrap }
+#subname, #proofName { overflow-wrap: anywhere; line-height: 1.5 }
+#subname { margin-top: 4px; text-wrap: pretty }
+.actions { margin-top:clamp(15px,1.65vw,28px);font-size:16px }
+#compareChar{min-height:44px;white-space:nowrap;color:var(--accent);text-underline-offset:.32em}
+#compareChar:hover{text-decoration:underline}
+#alternates{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:18em}
+#alternates button{min-height:48px;line-height:1.36;font-size:14px;display:grid;justify-items:center}
+#alternates svg{display:block;width:100%;height:clamp(40px,3.4vw,54px);transition:transform .23s var(--ease)}
+#alternates button:hover svg{transform:translateY(-3px)}
+#alternates svg.loading{opacity:0}
+.drawer { grid-area: drawer; min-width: 0 }
+#cells {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  padding: 1px 0 0 1px;
+}
+#cells button {
+  border: 1px solid var(--rule);
+  margin: -1px 0 0 -1px;
+  height: clamp(48px, 5.39vw, 90px);
+  display: grid;
+  place-items: center;
+  font-size: clamp(26px, 2.73vw, 46px);
+  line-height: 1;
+  scroll-margin-block: 8px;
+}
+#cells .wide { font-size: clamp(22px, 2.32vw, 40px) }
+#cells .space { color: var(--soft); font-size: 15px }
+#cells button svg { display: block; width: 1.23em; height: 1.23em }
+#cells button:focus-visible, #proofList button:focus-visible { outline-offset: -4px }
+@media (hover: hover) {
+  #cells button:hover { color: var(--ink); background-color: var(--wash) }
+}
+#cells button[aria-pressed=true] {
+  position: relative;
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--paper);
+  outline-color: currentColor;
+}
+.pager { margin-top: 16px; flex-wrap: wrap; min-height: 44px }
+.page-turn { gap: 6px }
+.page-turn button, #closeProof { display: grid; place-items: center; width: 44px; height: 44px }
+#nextPage, #closeProof { margin-right: 0 }
+#page { width: 3em; height: 38px; border-bottom: 1px solid var(--rule); text-align: center; font-weight: 500 }
+#empty { color: var(--soft); margin: 1em 0 }
+.library:has(#empty:not([hidden])) :is(.loupe, .pager) { display: none }
+.atlas { grid-area: atlas; justify-self: start }
+.search-tips { grid-area: help; color: var(--soft) }
+.atlas, .search-tips { margin-top: clamp(22px, 2.25vw, 40px) }
+.atlas, .search-tips summary { color: var(--soft); line-height: 44px; width: fit-content }
+.search-tips p { max-width: 38em; margin-top: .6em; line-height: 1.8 }
+.search-tips button { text-decoration: underline; text-underline-offset: .24em; color: var(--ink) }
+
+/* The enlarged proofs use identical em squares for all weights. */
+body:has(#proof[open]) { overflow: hidden }
+#proof {
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  width: min(94vw, 1560px);
+  max-width: none;
+  max-height: 94vh;
+  max-height: 94dvh;
+  padding: clamp(14px, 2.5vw, 44px);
+  overscroll-behavior: contain;
+}
+#proof::backdrop { background-color: rgba(6, 24, 36, .68) }
+#proof[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr) }
+.proof-heading { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; margin-bottom: 22px }
+#proofTitle { font-size: clamp(24px, 2.3vw, 40px); line-height: 1.2; font-weight: 500 }
+#proofList {
+  border-block: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#proofList figure { padding: 22px 0; text-align: center }
+#proofList button { width: 100%; display: block; cursor: zoom-in }
+#proofList button svg { aspect-ratio: 1.06; max-height: 52vh }
+#proofList figcaption { font-size: clamp(16px, 1.32vw, 21px); line-height: 1.55; margin-top: 8px }
+#proofList small { display: block; font-size: clamp(16px, 1.12vw, 18px) }
+.proof-turn { justify-content: center; margin-top: 16px; gap: clamp(25px, 4vw, 74px) }
+.proof-turn button { min-height: 44px }
+
+@media (min-width: 901px) and (max-width: 1150px), (max-width: 620px) {
+  #subname span { display: block }
+  #subname .separator { display: none }
+}
+@media (max-width: 900px) {
+  .library {
+    grid-template:
+      'heading atlas' auto
+      'filters filters' auto
+      'links links' auto
+      'loupe loupe' auto
+      'drawer drawer' auto
+      'help help' auto / 1fr auto;
+    margin-block: 26px 48px;
+    column-gap: 10px;
+    font-size: 16px;
+  }
+  .library h1 { font-size: clamp(32px, 6vw, 44px); margin-bottom: 0 }
+  .atlas { margin: 0; align-self: end; line-height: 40px }
+  .filters { margin-block: 20px 8px }
+  .loupe {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 1.35fr);
+    grid-template-areas: 'detail weight' 'detail info' 'detail actions';
+    column-gap: 5vw;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  #gridWeights { grid-area: weight; margin: 0 }
+  #detail { grid-area: detail; height: clamp(180px, 26vw, 232px) }
+  .meta { grid-area: info; margin-top: 4px }
+  .actions { grid-area: actions; margin-top: 10px }
+  #cells button { height: 8.6vw; font-size: 4.6vw }
+  #cells .wide { font-size: 4.15vw }
+  .search-tips { margin-top: 10px }
+}
+@media (max-width: 900px) and (min-height: 640px) {
+  .loupe {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
+    padding-bottom: 12px;
+  }
+  #cells button { scroll-margin-top: 270px }
+}
+@media (max-width: 620px) {
+  .library { margin-top: 14px }
+  .filters { display: flex; flex-direction: column; gap: 6px; margin-block: 14px 8px }
+  .search { gap: 10px }
+  #search { font-size: 16px }
+  #blocksButton { border-color: var(--rule) }
+  #links { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; row-gap: 1px }
+  #links button::after { width: 2em; margin-inline: auto }
+  #links button:nth-child(4)::after, #links button:nth-child(5)::after, #links button:nth-child(9)::after { width: 3em }
+  .loupe {
+    grid-template-areas: 'weight weight' 'detail info' 'actions actions';
+    grid-template-columns: 40% minmax(0, 1fr);
+    column-gap: 4vw;
+    margin-bottom: 16px;
+  }
+  #gridWeights { margin: 4px 0 6px }
+  #detail { height: clamp(104px, 32vw, 168px) }
+  .metrics { display: block }
+  #cp { display: block }
+  #subname { margin: 0 }
+  .meta { margin: 0 }
+  #cells { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  #cells button { height: 14.3vw; font-size: 7.9vw }
+  #cells .wide { font-size: 6.7vw }
+  .page-turn { gap: 1px }
+  .pager { margin-top: 10px; gap: 6px }
+  #page { width: 2.5em }
+}
+@media (max-width: 375px) {
+  .library h1 { font-size: 30px }
+  #cells { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+  #cells button { height: 17.1vw; font-size: 9.2vw }
+  #cells .wide { font-size: 7.8vw }
+  .page-turn button { width: 37px }
+}
+@media (max-width: 740px) {
+  #proof { font-size: 16px }
+  .proof-heading { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; margin-bottom: 12px }
+  #proofName { grid-column: 1/-1 }
+  #closeProof { grid-column: 2; grid-row: 1 }
+  .proof-turn { margin-top: 6px }
+}
+@media (max-width: 740px) and (min-height: 481px), (max-width: 539px) {
+  #proofList { display: block }
+  #proofList figure { display: flex; align-items: center; padding: 3px 0 }
+  #proofList button { width: 56%; height: clamp(96px, 18dvh - 36px, 176px) }
+  #proofList figcaption { margin: 0; flex: 1; text-align: left }
+}
+@media (max-height: 480px) {
+  #proof { padding: 6px 12px }
+  .proof-heading { grid-template-columns: auto 1fr auto; gap: 10px; margin-bottom: 4px }
+  #proofName, #closeProof { grid-column: auto; grid-row: auto }
+  #proofList figure { padding: 4px 0 }
+  #proofList figcaption { margin: 0; line-height: 1.3 }
+  .proof-turn { margin-top: 2px }
+}
+#proof:has(.zoomed) { height: min(94dvh, 94vw + 240px, 980px) }
+#proofList:has(.zoomed) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) }
+#proofList .zoomed { grid-column: 1/-1; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 8px 0 }
+#proofList .zoomed button { cursor: zoom-out; width: 100%; height: 100% }
+#proofList .zoomed svg { max-height: 100%; aspect-ratio: auto }
+#proofList .zoomed figcaption { text-align: center }
+@media (prefers-reduced-motion: no-preference) {
+  #cells button { transition: background-color .18s, border-color .18s, color .18s }
+  #proof[open], #proof[open]::backdrop, #alternates svg, #detail svg { animation: appear .18s var(--ease) }
+  @keyframes appear { from { opacity: 0 } to { opacity: 1 } }
+}

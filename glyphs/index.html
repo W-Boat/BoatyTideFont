@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f2">
+  <title>字形检索 · 舟汐体 Boaty Tide</title>
+  <meta name="description" content="检索舟汐体的汉字、字母和符号，按 Unicode 区段查字，对照五档字重的字形与进宽。">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/sail.svg">
+  <link rel="apple-touch-icon" href="../assets/touch.png">
+  <link rel="stylesheet" href="../assets/common.css">
+  <link rel="stylesheet" href="glyphs.css">
+  <script>try{if(localStorage.getItem('boaty-tide-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
+  <script src="../assets/common.js" defer></script>
+  <script src="../assets/outlines.js" defer></script>
+  <script src="catalog.js" defer></script>
+  <script src="glyphs.js" defer></script>
+</head>
+<body>
+  <header data-nav="glyphs" data-root="../"></header>
+  <main id="main">
+    <div class="wrap library">
+      <h1>字形检索</h1>
+      <div class="filters" role="search">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+          <input type="search" id="search" aria-label="查找文字、码位或 Unicode 名称" placeholder="输入文字或 U+6C50" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        </label>
+        <select id="blocks" aria-label="字表与 Unicode 区段"></select>
+      </div>
+      <div id="links" role="group" aria-label="常用字表">
+        <button data-quick="signature">舟汐</button>
+        <button data-quick="all">全部</button>
+        <button data-quick="han">汉字</button>
+        <button data-quick="standard">规范字</button>
+        <button data-quick="extensions">扩展字</button>
+        <button data-quick="latin">英数</button>
+        <button data-quick="marks">标点</button>
+        <button data-quick="symbols">符号</button>
+        <button data-quick="scripts">多语种</button>
+        <button data-quick="sail">帆船</button>
+      </div>
+
+      <section class="loupe" aria-label="所选字形">
+        <div id="gridWeights">
+          <input type="range" min="300" max="700" step="100" value="400" id="faceRange" aria-label="字重">
+          <div id="ticks" aria-hidden="true"></div>
+        </div>
+        <button id="detail" tabindex="-1" aria-label="放大对照五档字重" aria-haspopup="dialog"></button>
+        <div class="meta" aria-live="polite" aria-atomic="true">
+          <div class="metrics"><b id="cp"></b><span id="advance"></span></div>
+          <p id="subname"></p>
+        </div>
+        <div class="actions">
+          <button id="compareChar" aria-haspopup="dialog">五档对照</button>
+          <div id="alternates" role="group" aria-label="其他字重"></div>
+        </div>
+      </section>
+
+      <section class="drawer" aria-label="检索结果">
+        <div id="cells" role="group" aria-label="字形列表"></div>
+        <p id="empty" role="status" hidden>没有匹配的字符</p>
+        <div class="pager">
+          <span id="count" role="status"></span>
+          <div class="page-turn" aria-label="翻页" role="group">
+            <button id="prevPage" aria-label="上一页"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <input id="page" type="text" inputmode="numeric" aria-label="跳至页码" autocomplete="off" value="1">
+            <span id="pages"></span>
+            <button id="nextPage" aria-label="下一页"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <a class="atlas" href="../specimens/Atlas.pdf" download>下载全字谱 PDF</a>
+      <details class="search-tips">
+        <summary>检索方法</summary>
+        <p>输入一段文字，可按出现顺序查看每个字形。单个码位可写作 <button data-query="U+20164">U+20164</button> 或 <button data-query="0x20164">0x20164</button>，多个码位用空格隔开。</p>
+        <p>用 <button data-query="U+0041–005A">U+0041–005A</button> 查一段码位，用 <button data-query="name:comma">name:comma</button> 查 Unicode 名称中含有 comma 的字符。</p>
+        <p>选中字格后，用方向键移到相邻字形，Page Up 和 Page Down 翻页。对照时可单独放大任一字重，左右键切换字符。进宽以 1,000 单位为一方。</p>
+      </details>
+    </div>
+    <noscript>字形检索需要启用 JavaScript。可直接下载全字谱查阅。</noscript>
+  </main>
+
+  <dialog id="proof" aria-labelledby="proofTitle" aria-describedby="proofName">
+    <div class="proof-heading">
+      <h2 id="proofTitle"></h2>
+      <p id="proofName"></p>
+      <button id="closeProof" aria-label="关闭放大对照" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+    </div>
+    <div id="proofList"></div>
+    <div class="proof-turn">
+      <button id="proofPrev">上一字</button>
+      <span id="proofIndex" role="status"></span>
+      <button id="proofNext">下一字</button>
+    </div>
+  </dialog>
+</body>
+</html>

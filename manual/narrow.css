@@ -1,0 +1,142 @@
+/* Screen-only rules. The same paragraphs and measurement drawings can reflow on a phone. */
+[hidden]{display:none!important}
+::selection{color:#091c42;background:#ffcfb5}
+.flow{container-type:inline-size;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.flow section.page{width:100%;height:auto;min-height:0;overflow:visible;padding:6cqw;font-size:clamp(16px,4.5cqw,21px);line-height:1.75}
+.flow section.page:not(.night,.mist,.white,.bay,.reverse,#cover){padding-inline:1cqw;background:transparent;color:var(--reader-ink,#091c42);--gray:var(--reader-soft,#455970);--blue:var(--reader-blue,#164bf0)}
+.flow :is(.main-title,.deck,.abs,.toc,.counts,.weights,.drawing,.counter-strip,.water,.hanrows,.dense,.complex,.grades,.plate,.alphabet,.punctrow){position:static;inset:auto;width:auto;height:auto}
+.flow :is(.main-title,.contents-title,.reverse h2){font-size:clamp(26px,7.6cqw,42px);letter-spacing:-.02em;line-height:1.35;margin-bottom:.65em}
+.flow :is(.deck,.contents-intro,.dense p,.water p,.drawing .labels p,.complex p,.quote span,.details,.plate figcaption,.alphabet .phrasebox p,.quotes span,.figure-cols p,.sail-split p,.reading-right p,.market .pick,.reverse p,.usage p){font-size:1em;line-height:1.72}
+.flow .deck{margin-bottom:1.6em}
+.flow :is(.details,.dense) br{display:none}
+.flow :is(.drawing .labels b,.water h3,.figure-cols span,.sail-split h3,.extensions h3,.reverse h3,.usage h3){font-size:1.18em;line-height:1.45;margin:0 0 .5em}
+.flow :is(.water,.complex,.plate,.figure-cols,.sail-split,.usage){display:grid;grid-template-columns:1fr;gap:1.8em}
+.flow :is(.usage article,.figure-cols div,.sail-split,.plate figcaption){padding-top:1em}
+
+/* The tide stays at the foot of the cover and colophon. */
+.flow section:is(#cover,#colophon){height:114cqw;overflow:hidden}
+.flow #cover .wave-area,.flow .back .wave-area{inset:auto 0 0;height:62.22cqw}
+.flow #cover :is(h1,.roman,.label,.sail),.flow .back .abs{position:absolute}
+.flow #cover h1{top:11cqw;left:5cqw;font-size:26cqw}
+.flow #cover .roman{top:43cqw;left:6cqw;font-size:9cqw}
+.flow #cover .label{top:62cqw;left:6cqw;font-size:5cqw}
+.flow #cover .sail{top:78.8cqw;left:59cqw;font-size:6cqw}
+@container(max-width:480px){
+  .flow .wave-area path:nth-of-type(2n+3){display:none}
+}
+.flow .backtitle{top:10cqw;left:6cqw;font-size:17cqw}
+.flow .backmiddle{top:34cqw;left:6cqw;font-size:3.85cqw}
+.flow .backfoot{top:56cqw;left:6cqw;font-size:clamp(13px,3.7cqw,20px)}
+.flow .contents-intro br{display:none}
+.flow .counts{gap:1em;margin:1.25em 0 1.7em;justify-content:space-between}
+.flow .counts b{font-size:1.46em}
+.flow .counts span{margin-top:.2em;font-size:.88em}
+.flow .toc a{grid-template-columns:2.2em auto;gap:.6em;min-height:2.7em;height:auto;font-size:1em}
+.flow .toc a b{font-size:1em}
+.flow .weight,.flow .hanline{display:block;height:auto;padding:1em 0}
+.flow .weight .style{display:flex;align-items:baseline;gap:1em;font-size:1em;margin-bottom:.6em}
+.flow .weight .style span,.flow .hanline span{font-size:1em}
+.flow .weight .phrase{font-size:9.2cqw}
+.flow .drawing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4cqw}
+.flow .drawing figure,.flow .drawing figure>svg,.flow .plate figure{width:100%;height:auto}
+.flow .drawing figcaption,.flow .punctrow figcaption{font-size:.9em;margin-top:.5em}
+.flow .drawing .labels{grid-column:span 2;width:100%;margin:1em 0 0;gap:1.4em}
+.flow .counter-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6em 1em}
+.flow .counter-strip .detail{margin-top:.5em}
+.flow .counter-strip svg:not(.detail) path[fill],.flow .plate path[fill]{fill:currentColor}
+.flow .counter-strip figcaption{font-size:.95em;margin-top:.75em}
+.flow .counter-strip strong{font-size:1.2em}
+.flow .water article{display:grid;grid-template-columns:33% 1fr;column-gap:1em}
+.flow .water strong{grid-row:span 2;font-size:27cqw;margin:0;align-self:center}
+.flow .hanline b{display:block;font-size:8.6cqw;letter-spacing:.1em;margin-top:.35em}
+.flow .dense{display:block;padding-top:1.2em}
+.flow .dense strong{font-size:14cqw}
+.flow .dense p,.flow .complex p{margin-top:.75em}
+.flow .complex article{display:grid;grid-template-columns:40% auto;height:auto;gap:.25em 1em}
+.flow .complex strong{font-size:15cqw}
+.flow .complex h3{font-size:7.5cqw;white-space:normal}
+.flow .complex p{grid-column:span 2}
+.flow .grades{gap:1.3em}
+.flow .grades figure{grid-template-columns:13cqw minmax(0,1fr)}
+.flow .grades figcaption{font-size:1em}
+.flow .grades svg{fill:currentColor}
+.flow .details{margin-top:2em;padding-top:1em}
+.flow .plate svg{height:auto;width:52%;margin:auto}
+.flow .plate strong{font-size:1.25em}
+.flow .alphabet div{display:block;height:auto;padding:.85em 0}
+.flow .alphabet div b{font-size:8cqw;word-break:break-all;overflow-wrap:anywhere}
+.flow .alphabet .phrasebox b{font-size:7.4cqw;word-break:normal;overflow-wrap:anywhere}
+.flow .alphabet .phrasebox p{margin-top:1.4em}
+.flow .punctrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:1em .65em}
+.flow .punctrow svg{height:auto}
+.flow .punctrow figcaption{font-size:clamp(13px,3.8cqw,18px)}
+.flow .quotes{margin-top:1.6em;padding-top:1em}
+.flow .quotes strong{font-size:7cqw}
+.flow .figures{font-size:14cqw;line-height:1.4;margin-bottom:.7em}
+.flow .figure-cols b{font-size:1.65em;margin:.4em 0}
+.flow .languages div{display:block;height:auto;padding:1em 0}
+.flow .languages b{font-size:1.38em;line-height:1.6;display:block;margin-top:.3em;overflow-wrap:anywhere;text-wrap:balance}
+.flow .languages small{font-size:.9em}
+.flow .sailname{font-size:16cqw;line-height:1.5;margin:1.2em 0}
+.flow .extensions article{display:block;padding:1.2em 0}
+.flow .extensions small{font-size:.85em;margin-left:1em}
+.flow .extensions p{white-space:normal;font-size:1.22em;line-height:1.8;letter-spacing:.08em;overflow-wrap:anywhere}
+.flow .extensions br{display:none}
+.radicals-compact{display:none}
+.flow .radicals{display:none}
+.flow .radicals-compact{display:grid;grid-template-columns:23cqw repeat(3,minmax(0,1fr));text-align:center;align-items:center;row-gap:.6em}
+.flow .radicals-compact div{font-size:clamp(11px,3.5cqw,18px);line-height:1.7;color:var(--gray)}
+.flow .radicals-compact b{font-size:1.1em;display:block;white-space:nowrap;font-weight:600;color:var(--blue)}
+.flow .radicals-compact span{font-size:clamp(12px,4cqw,20px);color:var(--blue);text-align:left}
+.flow .radicals-compact strong{font-size:13cqw;line-height:1.15}
+.flow .radicals-compact div:nth-child(n+25){margin-top:2em}
+
+/* Printed examples keep their original content and reading order. */
+.flow .ticket{grid-template-columns:1fr}
+.flow .ticket-main{padding:5cqw}
+.flow .ticket .head{display:block}
+.flow .ticket .head b{font-size:1.08em;display:block}
+.flow .ticket .head span,.flow .ticket-data small,.flow .ticket-side span{font-size:.88em}
+.flow .ticket-route{grid-template-columns:1fr 12cqw 1fr;margin:1.8em 0;gap:1cqw}
+.flow .ticket-route h3{font-size:8.5cqw}
+.flow .ticket-route p{font-size:4.2cqw;margin-top:.5em}
+.flow .ticket-route svg{width:100%}
+.flow .ticket-data{grid-template-columns:1fr 1fr;gap:1.2em;padding-top:1em}
+.flow .ticket-data b{font-size:1.62em;margin-top:0}
+.flow .ticket-side{flex-direction:row;border-left:0;border-top:2px dashed #e7eeeb;padding:5cqw}
+.flow .ticket-side::before,.flow .ticket-side::after{display:none}
+.flow .ticket-side b,.flow .ticket-side .boat{font-size:2em}
+.flow .reading-left{position:relative;width:100%;height:68cqw;isolation:isolate}
+.flow .reading-left h2{font-size:21cqw;position:absolute;left:6cqw;top:5cqw}
+.flow .reading-left .wave-area{inset:auto 0 0;height:56cqw;left:-8cqw}
+.flow .reading-left .wave-area>svg circle{transform:scaleY(.94)}
+.flow .reading-right h3{font-size:1.6em;margin:1em 0 .65em}
+.flow .reading-right p{margin-bottom:.85em}
+.flow .market .main-title{font-size:13cqw;margin-bottom:.2em}
+.flow .market .date{font-size:1em;margin-bottom:1.6em}
+.flow .market .catch{border-top-width:2px}
+.flow .market .catch article{grid-template-columns:auto auto;justify-content:space-between;gap:.5em;height:auto;padding:1.2em 0}
+.flow .market .catch h3,.flow .market .catch b{font-size:8cqw}
+.flow .market .catch small{font-size:.55em;margin-left:.5em}
+.flow .market .catch p{grid-row:2;grid-column:span 2;font-size:1em}
+.flow .market .pick{margin-top:1.8em}
+.flow .proofs{display:block;padding:0}
+.flow .proofs figure{width:100%;height:auto}
+.flow .proofs .front{color:#091c42;--blue:#164bf0}
+.flow .proofs .trim{display:none}
+.flow .proofs .front h3{top:5cqw;left:7cqw;font-size:11cqw}
+.flow .proofs .front p{top:24cqw;left:7cqw;font-size:4.4cqw}
+.flow .proofs .note{padding:6cqw;font-size:1.05em;color:#091c42}
+.flow .proofs .note p{margin-top:1em}
+.flow .proofs .note p:last-child{color:#164bf0}
+.flow .ruler{font-size:1em;margin-top:1em}
+.flow .ruler span:first-child{display:none}
+.flow section.reverse{grid-template-columns:1fr;padding:0}
+.flow .reverse article{padding:6cqw}
+.flow .reverse h3{margin:1.6em 0 .65em}
+@container(max-width:340px){
+  .flow .punctrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow .ticket-side{flex-wrap:wrap;gap:1em}
+  .flow .ticket .head span{font-size:.8em}
+  .flow .radicals-compact div{font-size:10.5px}
+}

@@ -1,0 +1,6 @@
+fonttools==4.61.1
+brotli==1.1.0
+uharfbuzz==0.57.0
+Pillow==10.4.0
+PyMuPDF==1.26.3
+playwright==1.62.0
