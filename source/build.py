@@ -116,7 +116,7 @@ def static(out, weight, version, web):
     return len(order), len(cmap), sha256(json.dumps([order, sorted(cmap.items())]).encode()).hexdigest()
 
 
-def build(out, jobs, weights=None, web=True):
+def build(out, jobs, weights=None, web=True, regular_with_grade=False):
     from grade import build_grade
 
     version = read_version()
@@ -127,6 +127,19 @@ def build(out, jobs, weights=None, web=True):
     if web:
         (out / 'Web').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / 'OFL.txt', out / 'OFL.txt')
+    if regular_with_grade:
+        # The Regular worker can start GRAD immediately without waiting for
+        # other weights or for compression of the web font.
+        static(out, 400, version, web and jobs == 1)
+        if web and jobs > 1:
+            with ProcessPoolExecutor(max_workers=1) as pool:
+                compressed = pool.submit(webfont, out / 'TTF/BoatyTide-Regular.ttf',
+                                         out / 'Web/BoatyTide-Regular.woff2')
+                build_grade(out, version, web, jobs=jobs - 1)
+                compressed.result()
+        else:
+            build_grade(out, version, web, jobs=jobs)
+        return
     selected = list(dict.fromkeys(weights or STYLES))
     with ProcessPoolExecutor(max_workers=jobs) as pool:
         if weights:
@@ -156,10 +169,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=Path('build'))
     parser.add_argument('--jobs', type=int, default=1, help='maximum parallel processes')
-    parser.add_argument('--weights', nargs='+', type=int, choices=STYLES,
-                        help='build only the specified static weights and skip GRAD')
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--weights', nargs='+', type=int, choices=STYLES,
+                           help='build only the specified static weights and skip GRAD')
+    selection.add_argument('--regular-with-grade', action='store_true',
+                           help='build Regular and use the available workers for GRAD')
     parser.add_argument('--ttf-only', action='store_true', help='skip WOFF2 compression')
     args = parser.parse_args()
     if args.jobs < 1 or not __debug__:
         parser.error('Use at least one worker and run Python without -O')
-    build(args.out.resolve(), args.jobs, args.weights, not args.ttf_only)
+    build(args.out.resolve(), args.jobs, args.weights, not args.ttf_only, args.regular_with_grade)

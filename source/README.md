@@ -24,6 +24,8 @@ python -B source/build.py --weights 400 --ttf-only --out build/test
 
 `--weights` 后可列多个字重，此时只构建选定的静态字体。`--ttf-only` 跳过 WOFF2。保留 Python 的断言，运行时不要使用 `-O`。
 
+只修改常规档并需要检查墨色时，可运行 `python -B source/build.py --regular-with-grade --jobs 4 --out build/regular`。常规 TTF 编好后，一个进程负责压缩网页字体，其余进程分批计算 GRAD，按码位顺序合并结果。该模式与 `--weights` 互斥。
+
 ## 修改一个字
 
 以常规档的「舟」为例，先导出标准 GLIF 2 文本。最后一项是待创建的文件，已有同名文件时导出会停止。

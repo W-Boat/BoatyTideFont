@@ -27,6 +27,7 @@ def install(build):
         source = build / folder / Path(rel).name
         if not source.is_file() or source.is_symlink():
             raise FileNotFoundError(source)
+        (ROOT/rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, ROOT/rel)
 
 
@@ -54,6 +55,7 @@ def descriptions():
     update(ROOT/'README.md', [
         (r'(?<=BoatyTideFont/releases)(?:/tag/v\d+\.\d{3})?(?="><img alt="当前版本 )', f'/tag/v{VERSION}', 1),
         (r'(?<=alt="当前版本 v)\d+\.\d{3}(?=")', VERSION, 1),
+        (r'(?<=raw\.githubusercontent\.com/W-Boat/BoatyTideFont/v)\d+\.\d{3}(?=/tools/site/badges/(?:version|han)\.svg")', VERSION, 2),
         (r'(?<=当前字体版本为 \*\*)\d+\.\d{3}(?=\*\*)', VERSION, 1),
         (r'(?<=收录 )[\d,]+(?= 个汉字)', f'{han:,}', 1),
         (r'(?<=其中有 \*\*)[\d,]+(?= 个汉字)', f'{han:,}', 1),

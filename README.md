@@ -1,9 +1,9 @@
 [![舟汐体 Boaty Tide，海面上一叶帆迎着落日](assets/cover.png)](https://w-boat.github.io/BoatyTideFont/)
 
 <p align="center">
-  <a href="https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.001"><img alt="当前版本 v3.001" src="tools/site/badges/version.svg"></a>
+  <a href="https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.001"><img alt="当前版本 v3.001" src="https://raw.githubusercontent.com/W-Boat/BoatyTideFont/v3.001/tools/site/badges/version.svg"></a>
   <a href="OFL.txt"><img alt="字体许可 OFL 1.1" src="tools/site/badges/license.svg"></a>
-  <a href="#收字范围"><img alt="收录 21,265 个汉字" src="tools/site/badges/han.svg"></a>
+  <a href="#收字范围"><img alt="收录 21,265 个汉字" src="https://raw.githubusercontent.com/W-Boat/BoatyTideFont/v3.001/tools/site/badges/han.svg"></a>
   <a href="https://w-boat.github.io/BoatyTideFont/"><img alt="官网可用状态" src="https://img.shields.io/website?url=https%3A%2F%2Fw-boat.github.io%2FBoatyTideFont%2F&amp;label=%E5%AE%98%E7%BD%91&amp;up_message=%E5%9C%A8%E7%BA%BF&amp;down_message=%E7%A6%BB%E7%BA%BF&amp;style=flat&amp;labelColor=0a1c41&amp;up_color=174dec&amp;down_color=53647d"></a>
 </p>
 

@@ -1,5 +1,6 @@
 """Boaty Tide GRAD. Independent duplex ink adjustment around the Regular drawing."""
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from copy import copy
 from hashlib import sha256
 import json
@@ -94,7 +95,26 @@ def setup_axis(font, version, variations):
     builder.setupGvar(variations)
 
 
-def build_grade(root, version, web=True):
+def grade_one(cp, glyph):
+    return graded(glyph, cp) if glyph.numberOfContours else None
+
+
+def grade_glyphs(font, jobs):
+    # Deliver results in code point order regardless of worker completion order.
+    glyphs = font['glyf']
+    items = [(cp, name) for cp, name in sorted(font.getBestCmap().items()) if flexible(cp)]
+    if jobs == 1:
+        for cp, name in items:
+            yield cp, name, grade_one(cp, glyphs[name])
+        return
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        results = pool.map(grade_one, (cp for cp, _ in items),
+                           (glyphs[name] for _, name in items), chunksize=64)
+        for (cp, name), result in zip(items, results, strict=True):
+            yield cp, name, result
+
+
+def build_grade(root, version, web=True, jobs=1):
     regular = root / 'TTF/BoatyTide-Regular.ttf'
     out = root / 'Variable/BoatyTide-Grade.ttf'
     out.parent.mkdir(exist_ok=True, parents=True)
@@ -107,13 +127,8 @@ def build_grade(root, version, web=True):
     # Share the small set of distinct displacements across the entire font.
     lut = {(x, y): (x, y) for x in range(-5, 6) for y in range(-5, 6)}
     with TTFont(regular, recalcTimestamp=False) as font:
-        glyphs = font['glyf']
         total = len(font.getGlyphOrder())
-        for cp, name in sorted(font.getBestCmap().items()):
-            if not flexible(cp):
-                continue
-            glyph = glyphs[name]
-            result = graded(glyph, cp) if glyph.numberOfContours else None
+        for cp, name, result in grade_glyphs(font, jobs):
             if not result:
                 keep.append(chr(cp))
                 continue

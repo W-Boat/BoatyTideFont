@@ -27,10 +27,10 @@ env:
   PYTHONUNBUFFERED: '1'
 
 jobs:
-  build:
-    name: 从五档字稿编译与制版
+  plan:
+    name: 核实版本与触发条件
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 5
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       tag: ${{ steps.plan.outputs.tag }}
@@ -39,6 +39,93 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /VERSION
+            /tools/release/
+      - name: 检查是否需要发布
+        id: plan
+        run: |
+          python3 tools/release/test_plan.py
+          python3 tools/release/plan.py
+          bash -n tools/release/publish.sh
+
+  fonts:
+    needs: plan
+    name: 编译 ${{ matrix.weight }} · ${{ matrix.style }}${{ matrix.weight == 400 && ' + GRAD' || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {weight: 400, style: Regular}
+          - {weight: 300, style: Light}
+          - {weight: 500, style: Medium}
+          - {weight: 600, style: SemiBold}
+          - {weight: 700, style: Bold}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /VERSION
+            /OFL.txt
+            /tools/catalog/standard.txt
+            /source/*.py
+            /source/requirements.txt
+            /source/masters/BoatyTide-${{ matrix.style }}.*
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: source/requirements.txt
+      - run: |
+          python -m pip install --only-binary=:all: -r source/requirements.txt
+      - name: 编译当前字重
+        env:
+          WEIGHT: ${{ matrix.weight }}
+        run: |
+          if [[ $WEIGHT == 400 ]]; then
+            python source/build.py --regular-with-grade --jobs 4 --out build
+          else
+            python source/build.py --weights "$WEIGHT" --out build
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: font-${{ matrix.weight }}
+          path: |
+            build/
+            !build/OFL.txt
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  build:
+    name: 汇总字体，并行校验与制版
+    needs: [plan, fonts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /VERSION
+            /README.md
+            /OFL.txt
+            /index.html
+            /assets/
+            /glyphs/
+            /manual/
+            /tools/
+            /source/*.py
+            /source/requirements*.txt
+            /fonts/README.md
+            /fonts/web/text.css
+            /fonts/grade/grade.css
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -46,55 +133,51 @@ jobs:
           cache-dependency-path: |
             source/requirements*.txt
             tools/requirements.txt
-      - name: 核实版本与触发条件
-        id: plan
-        run: |
-          python tools/release/test_plan.py
-          python tools/release/plan.py
-          bash -n tools/release/publish.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: font-*
+          merge-multiple: true
+          path: build/
+          digest-mismatch: error
       - name: 准备字体、排版与浏览器依赖
         run: |
           python -m pip install --only-binary=:all: -r source/requirements-checks.txt -r tools/requirements.txt
           python -m playwright install --with-deps --only-shell chromium
-      - name: 编译五档静态字体与可变墨色版
-        run: python source/build.py --jobs 3 --out build
-      - name: 验证字体结构、桌面和网页轮廓、排版与墨色轴
-        run: python tools/release/check.py --jobs 2
-      - name: 重排手册、全字谱、校样与网站，制作下载包
-        run: python tools/release/stage.py
+      - name: 并行验证十二份字体和制作发行包
+        shell: bash
+        run: |
+          python tools/release/check.py --jobs 3 &
+          validator=$!
+          python tools/release/stage.py
+          wait "$validator"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: BoatyTide-${{ steps.plan.outputs.tag }}
+          name: BoatyTide-${{ needs.plan.outputs.tag }}
           path: dist/
           if-no-files-found: error
           retention-days: 5
           compression-level: 1
 
   release:
-    name: 发布并刷新官网
-    needs: build
+    name: 同步成品并发布 Release
+    needs: [plan, build]
     if: >-
       github.repository == 'W-Boat/BoatyTideFont' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      needs.build.outputs.mode == 'release'
+      needs.plan.outputs.mode == 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: write
-      pages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: BoatyTide-${{ needs.build.outputs.tag }}
+          name: BoatyTide-${{ needs.plan.outputs.tag }}
           path: ${{ runner.temp }}/boaty-dist
           digest-mismatch: error
       - name: 同步成品，核对草稿附件并发布
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.build.outputs.tag }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: bash tools/release/publish.sh
-      - name: 从已发布的提交刷新 GitHub Pages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

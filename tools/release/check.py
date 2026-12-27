@@ -1,7 +1,10 @@
 """Test the newly compiled files before any tracked font is replaced."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from io import BytesIO
 from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
 
 import ots
 import uharfbuzz as hb
@@ -9,10 +12,15 @@ from fontTools.pens.areaPen import AreaPen
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT/'source'))
+from geometry import safe
+
 VERSION = (ROOT / 'VERSION').read_text('ascii').strip()
 STYLES = ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold']
 NEW = range(0x9FF0, 0xA000)
 STANDARD = set(map(ord, (ROOT / 'tools/catalog/standard.txt').read_text('utf8').strip()))
+GB2312 = {ord(ch) for a in range(0xB0, 0xF8) for b in range(0xA1, 0xFF)
+          if (ch := bytes((a, b)).decode('gb2312', 'ignore'))}
 
 
 def test_shaping(path, grade):
@@ -49,15 +57,21 @@ def check_pair(path, style):
     stem = 'BoatyTide-' + style
     ttf = path / ('Variable' if grade else 'TTF') / (stem + '.ttf')
     web = path / ('Variable' if grade else 'Web') / (stem + '.woff2')
-    for face in (ttf, web):
-        ots.sanitize(str(face), check=True)
+    ots.sanitize(str(ttf), check=True)
+    # OTS already decodes the whole WOFF2. Reuse its SFNT for the outline
+    # comparison instead of decompressing each large CJK font a second time.
+    with TemporaryDirectory() as temp:
+        decoded = Path(temp) / 'decoded.ttf'
+        ots.sanitize(str(web), str(decoded), check=True)
+        sfnt = BytesIO(decoded.read_bytes())
     test_shaping(ttf, grade)
-    with TTFont(ttf) as desktop, TTFont(web) as browser:
+    with TTFont(ttf) as desktop, TTFont(web) as browser, TTFont(sfnt) as unpacked:
         mapping = desktop.getBestCmap()
-        assert mapping == browser.getBestCmap() and STANDARD <= mapping.keys()
+        assert mapping == browser.getBestCmap() == unpacked.getBestCmap()
+        assert STANDARD | GB2312 <= mapping.keys()
         assert all(cp in mapping for cp in range(0x4E00, 0xA000))
-        assert desktop.getGlyphOrder() == browser.getGlyphOrder()
-        assert desktop['hmtx'].metrics == browser['hmtx'].metrics
+        assert desktop.getGlyphOrder() == browser.getGlyphOrder() == unpacked.getGlyphOrder()
+        assert desktop['hmtx'].metrics == browser['hmtx'].metrics == unpacked['hmtx'].metrics
         for font in (desktop, browser):
             assert font['name'].getDebugName(3) == VERSION + ';BTYL;' + stem
             assert font['name'].getDebugName(5) == 'Version ' + VERSION
@@ -68,7 +82,7 @@ def check_pair(path, style):
             assert [(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in axes] == [('GRAD', -30, 0, 30)]
             with TTFont(path/'TTF/BoatyTide-Regular.ttf') as base:
                 assert desktop['hmtx'].metrics == base['hmtx'].metrics
-        ga, gb = desktop['glyf'], browser['glyf']
+        ga, gb = desktop['glyf'], unpacked['glyf']
         for name in desktop.getGlyphOrder():
             a, b = ga[name], gb[name]
             assert a.numberOfContours == b.numberOfContours, name
@@ -82,6 +96,7 @@ def check_pair(path, style):
         for cp in NEW:
             glyph = font['glyf'][mapping[cp]]
             assert 0 <= glyph.xMin < glyph.xMax <= 1000 and -120 <= glyph.yMin < glyph.yMax <= 880, hex(cp)
+            assert safe(glyph), hex(cp)
             pen = AreaPen(None)
             glyph.draw(pen, None)
             assert pen.value < 0, hex(cp)
@@ -95,7 +110,7 @@ def main():
     parser.add_argument('--build', type=Path, default=ROOT/'build')
     parser.add_argument('--jobs', type=int, default=2)
     args = parser.parse_args()
-    if not __debug__ or len(STANDARD) != 8105:
+    if not __debug__ or len(STANDARD) != 8105 or len(GB2312) != 6763:
         raise RuntimeError('Use a complete inventory and enable assertions')
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         jobs = [pool.submit(check_pair, args.build, style) for style in [*STYLES, 'Grade']]

@@ -1,6 +1,7 @@
 """Rebuild the public assets in a staging copy after installing the twelve release fonts."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import re
 import subprocess
 import sys
@@ -37,16 +38,22 @@ def main():
         raise RuntimeError('Run without Python optimization so all proof checks are enabled')
     han = check_fonts()
     (ROOT / 'specimens').mkdir(exist_ok=True)
-    def run(script):
-        print(f'\nBuilding {VERSION} · {script}', flush=True)
-        subprocess.run([sys.executable, '-B', str(TOOLS / script)], cwd=ROOT, check=True)
+    def run(*scripts):
+        for script in scripts:
+            print(f'\nBuilding {VERSION} · {script}', flush=True)
+            subprocess.run([sys.executable, '-B', str(TOOLS / script)], cwd=ROOT, check=True)
 
-    for script in ('catalog/build.py', 'book/build.py', 'book/check.py', 'proofs/atlas.py',
-                   'proofs/office30.py', 'proofs/pressproof.py', 'proofs/card.py'):
-        run(script)
+    # Each chain writes separate outputs. The homepage needs the atlas page
+    # count, and its font subsets read the completed reader and catalogue.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        tasks = [pool.submit(run, 'proofs/atlas.py'),
+                 pool.submit(run, 'book/build.py', 'book/check.py', 'proofs/card.py'),
+                 pool.submit(run, 'proofs/office30.py', 'proofs/pressproof.py'),
+                 pool.submit(run, 'catalog/build.py', 'site/poem.py')]
+        for task in tasks:
+            task.result()
     update_homepage(han)
-    for script in ('site/lettering.py', 'site/covers.py', 'site/poem.py'):
-        run(script)
+    run('site/lettering.py', 'site/covers.py')
     package(release_links=args.release_links)
 
 
