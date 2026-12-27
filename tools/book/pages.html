@@ -5,7 +5,7 @@
 </section>
 <section class="page" id="contents" data-title="目录">
 <h2 class="abs contents-title">目录</h2><p class="abs contents-intro">舟汐体是一套横排用的中文黑体。<br>从「舟」的两横，到船票上的一串数字，<br>这本手册写的是笔画之间的距离。</p>
-<div class="counts"><div><b>23,344</b><span>每档码位</span></div><div><b>23,352</b><span>每档字形</span></div><div><b>5</b><span>静态字重</span></div></div>
+<div class="counts"><div><b>@@CODES@@</b><span>每档码位</span></div><div><b>@@GLYPHS@@</b><span>每档字形</span></div><div><b>5</b><span>静态字重</span></div></div>
 <nav class="toc"></nav></section>
 <section class="page" id="weight" data-title="五档字重">
 <h2 class="main-title">同一句话，五种轻重</h2><p class="deck">五行字号相同。汉字各占一方，看看字母和数字的行尾落在哪里。</p>
@@ -49,7 +49,7 @@
 <h2 class="main-title">墨色轴 GRAD</h2>
 <p class="deck">同一行字，调淡或加深笔画，字宽保持不变。轴值为 0 时，轮廓与常规 400 相同。</p>
 <div class="grades">@@GRADES@@</div>
-<p class="abs details">从 −30 到 +30，墨色逐渐加深。21,495 个字形随轴值变化，另有 1,857 个保留常规轮廓，<br>包括部分笔画密集的汉字、标点和附标。建议将墨色字体与静态常规分开加载。</p>
+<p class="abs details">从 −30 到 +30，墨色逐渐加深。@@MOVING@@ 个字形随轴值变化，另有 @@FIXED@@ 个保留常规轮廓，<br>包括部分笔画密集的汉字、标点和附标。建议将墨色字体与静态常规分开加载。</p>
 </section>
 <section class="page" id="arcs" data-title="弧口与中横">
 <h2 class="main-title">弧线与中横</h2><p class="deck">三个字母都用 700 粗体。虚线标出基线和小写字母的高度，红线标出笔画的厚度。</p><div class="plate">
@@ -88,7 +88,7 @@
 </section>
 <section class="page" id="extensions" data-title="汉字扩展 A 至 E">
 <h2 class="main-title">汉字扩展 A 至 E</h2>
-<p class="deck">舟汐体收录了 273 个扩展区汉字。以下按码位排列，其中 196 个在补充平面。</p>
+<p class="deck">舟汐体收录了 @@EXTENSIONS@@ 个扩展区汉字。以下按码位排列，其中 @@SUPPLEMENTARY@@ 个在补充平面。</p>
 <div class="abs extensions"></div>
 </section>
 <section class="page mist" id="radicals" data-title="鱼字旁与五档字重">
@@ -147,7 +147,7 @@
 <article><h3>桌面安装</h3><p>打开所需字重的 TTF 文件并安装。重新打开排版软件，在字体菜单中选择「舟汐体」或 <span>Boaty Tide</span>。</p></article>
 <article><h3>网页使用</h3><p>用 <span>@font-face</span> 引入 WOFF2 文件，为每一档指定对应的 <span>font-weight</span>。若需调节墨色，单独加载带 GRAD 轴的字体。</p></article>
 <article><h3>字号与行距</h3><p>手机正文可先试 18 px、常规 400，行高设为字号的 1.75 倍。段内强调可用 500，小标题可用 600。</p></article>
-<article><h3>覆盖与许可</h3><p>每档含 21,249 个汉字，覆盖《通用规范汉字表》全部 8,105 字。分发字体时请保留版权声明和 SIL OFL 1.1 全文。</p></article></div>
+<article><h3>覆盖与许可</h3><p>每档含 @@HAN@@ 个汉字，覆盖《通用规范汉字表》全部 8,105 字。分发字体时请保留版权声明和 SIL OFL 1.1 全文。</p></article></div>
 </section>
 <section class="page night back" id="colophon" data-title="字体与许可">
 <div class="wave-area bleed">@@NIGHT@@</div><h2 class="abs backtitle">舟汐体</h2><div class="abs backmiddle">Boaty Tide<br>Light　Regular　Medium　SemiBold　Bold</div><p class="abs backfoot">基于 Noto Sans CJK SC<br>© 2014–2021 Adobe<br>SIL Open Font License 1.1</p>

@@ -20,7 +20,7 @@ def print_sizes(page):
     assert abs(ruler-50) < .05
 
 
-def verify(doc, extensions):
+def verify(doc, counts, extensions):
     toc = doc.get_toc()
     assert not doc.is_repaired and len(doc) == len(toc) == 24
     assert [row[2] for row in toc] == list(range(1, 25)) and len({row[1] for row in toc}) == 24
@@ -54,6 +54,8 @@ def verify(doc, extensions):
         if number in (3, 7, 17):
             runs = (s['font'] for s in page.get_texttrace() if s['size'] > 54)
             assert [key for key, _ in itertools.groupby(runs)] == styles, number
+        if number == 2:
+            assert counts['CODES']+'每档码位' in compact and counts['GLYPHS']+'每档字形' in compact
         if number == 5:
             units = [int(s.split()[0]) for s, _, _ in spans if s.strip().endswith(' 单位')]
             assert len(units) == 5 and all(a > b > 0 for a, b in itertools.pairwise(units))
@@ -62,11 +64,13 @@ def verify(doc, extensions):
             for mark, value, view in zip(marks, [x for x in units for _ in range(2)], [1000, 409]*5, strict=True):
                 assert abs(mark.height*view / (236*.75) - value) < .25
         if number == 9:
-            assert all(k in compact for k in ('GRAD', '400', '−30', '+30', '21,495', '1,857')), compact
+            assert all(k in compact for k in ('GRAD', '400', '−30', '+30', counts['MOVING']+'个字形',
+                                              counts['FIXED']+'个保留')), compact
         if number == 15:
             assert compact.count('bo\ue000tylab') == 2
         if number == 16:
             sample = ''.join(extensions.values())
+            assert counts['EXTENSIONS']+'个扩展区汉字' in compact and counts['SUPPLEMENTARY']+'个在补充平面' in compact
             assert ''.join(c for c in text if c in sample) == sample
         if number == 17:
             cells = [(s['font'], chr(ch[0])) for s in page.get_texttrace() if s['size'] > 65 for ch in s['chars'] if ch[1] > 0]
@@ -74,18 +78,16 @@ def verify(doc, extensions):
         if number == 21:
             print_sizes(page)
         if number == 23:
-            assert all(k in compact for k in ('21,249', '8,105', 'WOFF2', 'TTF'))
+            assert all(k in compact for k in (counts['HAN']+'个汉字', '8,105', 'WOFF2', 'TTF'))
     assert faces == set(styles) and round(min_pt, 2) >= 19.5, (faces, min_pt)
     print(f'Verified {len(doc)} pages, {len(toc)} bookmarks, 22 contents links, 23 return links, '
-          f'{len(faces)} embedded faces, {min_pt:.1f} pt minimum, 273 extension characters.')
+          f'{len(faces)} embedded faces, {min_pt:.1f} pt minimum, {len(sample)} extension characters.')
 
 
 if __name__ == '__main__':
-    from build import ROOT, SITE
+    from build import ROOT, SITE, statistics
     from fontTools.ttLib import TTFont
-    from fontTools.unicodedata import block
-    with TTFont(ROOT / 'fonts/ttf/BoatyTide-Regular.ttf') as font:
-        groups = {'han': ''.join(chr(cp) for cp in sorted(font.getBestCmap())
-                                if block(cp).startswith('CJK Unified Ideographs Extension '))}
+    with TTFont(ROOT / 'fonts/ttf/BoatyTide-Regular.ttf') as font, TTFont(ROOT / 'fonts/grade/BoatyTide-Grade.ttf') as grade:
+        counts, groups = statistics(font, grade)
     with fitz.open(SITE / 'BoatyTide.pdf') as document:
-        verify(document, groups)
+        verify(document, counts, groups)

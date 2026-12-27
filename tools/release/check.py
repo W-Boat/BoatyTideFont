@@ -1,0 +1,110 @@
+"""Test the newly compiled files before any tracked font is replaced."""
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import ots
+import uharfbuzz as hb
+from fontTools.pens.areaPen import AreaPen
+from fontTools.ttLib import TTFont
+
+ROOT = Path(__file__).resolve().parents[2]
+VERSION = (ROOT / 'VERSION').read_text('ascii').strip()
+STYLES = ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold']
+NEW = range(0x9FF0, 0xA000)
+STANDARD = set(map(ord, (ROOT / 'tools/catalog/standard.txt').read_text('utf8').strip()))
+
+
+def test_shaping(path, grade):
+    font = hb.Font(hb.Face(path.read_bytes()))
+
+    def shape(text, **features):
+        buf = hb.Buffer()
+        buf.add_str(text)
+        buf.guess_segment_properties()
+        hb.shape(font, buf, features)
+        result = [(g.codepoint, p.x_advance, p.x_offset, p.y_offset)
+                  for g, p in zip(buf.glyph_infos, buf.glyph_positions)]
+        assert all(g[0] for g in result), text
+        return result
+
+    assert len({g[1] for g in shape('0123456789')}) == 1
+    assert shape('07:35') != shape('07:35', calt=False)
+    assert shape('A:B') == shape('A:B', calt=False)
+    assert shape('舟」《汐') != shape('舟」《汐', kern=False)
+    assert shape('ǘ') == shape('u\u0308\u0301')
+    assert shape('boatylab', ss01=True) == shape('bo\ue000tylab')
+    assert shape('boatylabs', ss01=True) == shape('boatylabs')
+    sample = shape(''.join(map(chr, NEW)))
+    assert len({row[0] for row in sample}) == 16 and all(row[1] == 1000 for row in sample)
+    if grade:
+        widths = [font.get_glyph_h_advance(i) for i in range(font.face.glyph_count)]
+        for value in (-30, -20, -10, 0, 10, 20, 30):
+            font.set_variations({'GRAD': value})
+            assert all(font.get_glyph_h_advance(i) == width for i, width in enumerate(widths)), value
+
+
+def check_pair(path, style):
+    grade = style == 'Grade'
+    stem = 'BoatyTide-' + style
+    ttf = path / ('Variable' if grade else 'TTF') / (stem + '.ttf')
+    web = path / ('Variable' if grade else 'Web') / (stem + '.woff2')
+    for face in (ttf, web):
+        ots.sanitize(str(face), check=True)
+    test_shaping(ttf, grade)
+    with TTFont(ttf) as desktop, TTFont(web) as browser:
+        mapping = desktop.getBestCmap()
+        assert mapping == browser.getBestCmap() and STANDARD <= mapping.keys()
+        assert all(cp in mapping for cp in range(0x4E00, 0xA000))
+        assert desktop.getGlyphOrder() == browser.getGlyphOrder()
+        assert desktop['hmtx'].metrics == browser['hmtx'].metrics
+        for font in (desktop, browser):
+            assert font['name'].getDebugName(3) == VERSION + ';BTYL;' + stem
+            assert font['name'].getDebugName(5) == 'Version ' + VERSION
+            functions = {r.FeatureTag for k in ('GSUB', 'GPOS') for r in font[k].table.FeatureList.FeatureRecord}
+            assert {'calt', 'ccmp', 'locl', 'ss01', 'kern', 'mark', 'mkmk'} <= functions
+        if grade:
+            axes = desktop['fvar'].axes
+            assert [(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in axes] == [('GRAD', -30, 0, 30)]
+            with TTFont(path/'TTF/BoatyTide-Regular.ttf') as base:
+                assert desktop['hmtx'].metrics == base['hmtx'].metrics
+        ga, gb = desktop['glyf'], browser['glyf']
+        for name in desktop.getGlyphOrder():
+            a, b = ga[name], gb[name]
+            assert a.numberOfContours == b.numberOfContours, name
+            if a.numberOfContours:
+                assert a.coordinates == b.coordinates and a.endPtsOfContours == b.endPtsOfContours, name
+                assert a.flags == b.flags, name
+            del ga.glyphs[name], gb.glyphs[name]
+        # Read the 16 new glyphs separately after releasing the full tables above.
+    with TTFont(ttf) as font:
+        ink = []
+        for cp in NEW:
+            glyph = font['glyf'][mapping[cp]]
+            assert 0 <= glyph.xMin < glyph.xMax <= 1000 and -120 <= glyph.yMin < glyph.yMax <= 880, hex(cp)
+            pen = AreaPen(None)
+            glyph.draw(pen, None)
+            assert pen.value < 0, hex(cp)
+            ink.append(-pen.value)
+        print(f'{stem}: {len(mapping):,} code points, desktop and web outlines verified', flush=True)
+        return ink
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--build', type=Path, default=ROOT/'build')
+    parser.add_argument('--jobs', type=int, default=2)
+    args = parser.parse_args()
+    if not __debug__ or len(STANDARD) != 8105:
+        raise RuntimeError('Use a complete inventory and enable assertions')
+    with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+        jobs = [pool.submit(check_pair, args.build, style) for style in [*STYLES, 'Grade']]
+        *weights, grade = [job.result() for job in jobs]
+    assert grade == weights[1]
+    for cp, amounts in zip(NEW, zip(*weights), strict=True):
+        assert all(a < b for a, b in zip(amounts, amounts[1:])), (hex(cp), amounts)
+    print('Checked five weights, sixteen additions, OpenType shaping and width invariance on GRAD.')
+
+
+if __name__ == '__main__':
+    main()

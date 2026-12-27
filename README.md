@@ -1,6 +1,7 @@
 [![舟汐体 Boaty Tide，海面上一叶帆迎着落日](assets/cover.png)](https://w-boat.github.io/BoatyTideFont/)
 
 <p align="center">
+  <a href="https://github.com/W-Boat/BoatyTideFont/releases"><img alt="当前版本 v3.000" src="tools/site/badges/version.svg"></a>
   <a href="OFL.txt"><img alt="字体许可 OFL 1.1" src="tools/site/badges/license.svg"></a>
   <a href="#收字范围"><img alt="收录 21,249 个汉字" src="tools/site/badges/han.svg"></a>
   <a href="https://w-boat.github.io/BoatyTideFont/"><img alt="官网可用状态" src="https://img.shields.io/website?url=https%3A%2F%2Fw-boat.github.io%2FBoatyTideFont%2F&amp;label=%E5%AE%98%E7%BD%91&amp;up_message=%E5%9C%A8%E7%BA%BF&amp;down_message=%E7%A6%BB%E7%BA%BF&amp;style=flat&amp;labelColor=0a1c41&amp;up_color=174dec&amp;down_color=53647d"></a>
@@ -42,7 +43,7 @@
 
 重新打开排版软件，搜索 **舟汐体** 或 **Boaty Tide**。部分软件会单独列出细体、中等和半粗。可变墨色版和静态常规版共用家族名，桌面上建议择一安装。
 
-[按字重单独下载](fonts/README.md#桌面) · [网页嵌入示例](fonts/README.md#网页) · [仓库中的压缩包](downloads/)
+[按字重单独下载](fonts/README.md#桌面) · [网页嵌入示例](fonts/README.md#网页) · [版本与校验值](https://github.com/W-Boat/BoatyTideFont/releases)
 
 ## 字重与墨色
 
@@ -90,13 +91,13 @@
 
 提交前请隐去文稿和截图中的个人信息。
 
-字谱、手册和试排页的制作方法见[制版与构建说明](tools/README.md)。
+五档[字体源稿](source/)各自保存为可编辑的 UFO 文件，排版规则保存在配套的 OpenType 表中。修改字形、编译字体可查阅[字稿说明](source/README.md)，整套字谱、手册和下载包的制作方法见[制版与发布](tools/README.md)。
 
 ## 来源与许可
 
 舟汐体由 [boatylab](https://github.com/W-Boat) 设计，基于 [Noto Sans CJK SC 2.004](https://github.com/notofonts/noto-cjk) 的字稿调整汉字的笔端、部件与留白。拉丁字母、数字和帆船字形随舟汐体一同设计。感谢 Adobe 与 Google 开放这一系列中文字体。
 
-字体采用 [SIL Open Font License 1.1](OFL.txt)。
+字体、字稿和字体构建脚本采用 [SIL Open Font License 1.1](OFL.txt)。
 
 - **使用**　个人和企业均可用于商业设计、出版、视频、网站和应用，无需另付授权费。用字体制作的文档、图像和印刷品可自行选择许可。
 - **嵌入与分发**　可以嵌入软件或随软件一同分发。分发字体文件时请保留版权声明与许可全文。不得单独出售字体或其中任何组件。

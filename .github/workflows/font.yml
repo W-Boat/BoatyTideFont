@@ -1,0 +1,100 @@
+name: 字体构建与发布
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: '留空只做构建。补发未发布的版本时填写与 VERSION 一致的标签，如 v3.001'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boaty-font-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  build:
+    name: 从五档字稿编译与制版
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            source/requirements*.txt
+            tools/requirements.txt
+      - name: 核实版本与触发条件
+        id: plan
+        run: |
+          python tools/release/test_plan.py
+          python tools/release/plan.py
+          bash -n tools/release/publish.sh
+      - name: 准备字体、排版与浏览器依赖
+        run: |
+          python -m pip install --only-binary=:all: -r source/requirements-checks.txt -r tools/requirements.txt
+          python -m playwright install --with-deps --only-shell chromium
+      - name: 编译五档静态字体与可变墨色版
+        run: python source/build.py --jobs 3 --out build
+      - name: 验证字体结构、桌面和网页轮廓、排版与墨色轴
+        run: python tools/release/check.py --jobs 2
+      - name: 重排手册、全字谱、校样与网站，制作下载包
+        run: python tools/release/stage.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BoatyTide-${{ steps.plan.outputs.tag }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 1
+
+  release:
+    name: 发布并刷新官网
+    needs: build
+    if: >-
+      github.repository == 'W-Boat/BoatyTideFont' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.build.outputs.mode == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BoatyTide-${{ needs.build.outputs.tag }}
+          path: ${{ runner.temp }}/boaty-dist
+          digest-mismatch: error
+      - name: 同步成品，核对草稿附件并发布
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: bash tools/release/publish.sh
+      - name: 从已发布的提交刷新 GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

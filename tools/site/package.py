@@ -1,11 +1,32 @@
 """Build four checked distributions. All font files are copied byte for byte."""
+import argparse
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 import re
+import sys
 
-ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from catalog.metrics import ROOT, STYLES, VERSION, check_fonts
+
 DEST=ROOT/'downloads'
-RAW='https://github.com/W-Boat/BoatyTideFont/raw/refs/heads/main/'
+REPOSITORY='W-Boat/BoatyTideFont'
+BASELINE='803c03df69b7fa05daccdf1e40043d5c59c62531'
+FONTS={
+    'TTF': [f'ttf/BoatyTide-{style}.ttf' for style in STYLES.values()],
+    'Web': ['web/text.css', *(f'web/BoatyTide-{style}.woff2' for style in STYLES.values())],
+    'Grade': ['grade/grade.css', 'grade/BoatyTide-Grade.ttf', 'grade/BoatyTide-Grade.woff2'],
+}
+OFFLINE=[
+    'index.html', 'specimens/Ferry.pdf', 'specimens/Postcard.pdf', 'fonts/grade/BoatyTide-Grade.woff2',
+    *('fonts/'+path for path in FONTS['Web']),
+    *('assets/'+name for name in ('common.css','common.js','coverage.js','favicon.png','han.svg','latin.svg',
+                                  'outlines.js','sail.svg','site.css','site.js','tide.js','touch.png')),
+    *(f'assets/line-{style.lower()}.woff2' for style in STYLES.values()),
+    *(f'assets/ui-{style}.woff2' for style in ('regular','medium','bold')),
+    *('glyphs/'+name for name in ('catalog.js','glyphs.css','glyphs.js','index.html')),
+    *('manual/'+name for name in ('BoatyTide.pdf','index.html','inside.webp','narrow.css','pages.css','reader.css','reader.js')),
+    *(f'manual/book-{weight}.woff2' for weight in STYLES),
+]
 NOTICE='\n\n舟汐体使用 SIL Open Font License 1.1 许可。分发字体时须一并保留版权和 OFL.txt 许可全文。\n'
 NOTES={
     'TTF':'''舟汐体  Boaty Tide
@@ -42,12 +63,9 @@ NOTES={
 完整桌面包、网页包、墨色包、全字谱和 Word 文稿的下载链接需要联网。''',
 }
 
-def collect(folder):
-    return {p.relative_to(ROOT).as_posix():p.read_bytes() for p in (ROOT/folder).rglob('*') if p.is_file() and not p.name.startswith('.')}
-
 def pack(kind,files):
     files['OFL.txt']=(ROOT/'OFL.txt').read_bytes()
-    files['使用说明.txt']=(NOTES[kind]+NOTICE).encode('utf-8-sig')
+    files['使用说明.txt']=(NOTES[kind].replace('Boaty Tide','Boaty Tide  '+VERSION,1)+NOTICE).encode('utf-8-sig')
     name='BoatyTide-'+kind
     target=DEST/(name+'.zip')
     with ZipFile(target,'w') as z:
@@ -61,26 +79,45 @@ def pack(kind,files):
     assert target.stat().st_size<50*1024**2
     print(target.name,len(files),target.stat().st_size,flush=True)
 
-def offline():
-    files={}
-    for folder in ('assets','fonts/web','glyphs','manual'):files.update(collect(folder))
-    for file in ('index.html','fonts/grade/BoatyTide-Grade.woff2','specimens/Ferry.pdf','specimens/Postcard.pdf'):
-        files[file]=(ROOT/file).read_bytes()
-    for file in ('assets/cover.png','assets/weights.png','assets/logo.svg'):files.pop(file,None)
-    for file in ('index.html','glyphs/index.html'):
+def offline(release_links):
+    files={path:(ROOT/path).read_bytes() for path in OFFLINE}
+    published=release_links or VERSION!='3.000'
+    ref='v'+VERSION if published else BASELINE
+    raw=f'https://raw.githubusercontent.com/{REPOSITORY}/{ref}/'
+    release=f'https://github.com/{REPOSITORY}/releases/download/{ref}/'
+    targets={f'downloads/BoatyTide-{kind}.zip' for kind in (*FONTS,'Offline')}
+    targets.update(('specimens/Atlas.pdf','specimens/Ferry.docx'))
+    linked=set()
+    def download(match):
+        path=match[1]
+        if path not in targets:
+            raise ValueError(f'Unknown download: {path}')
+        linked.add(path)
+        return 'href="'+(release+Path(path).name if published else raw+path)+'"'
+    for file in ('index.html','glyphs/index.html','manual/index.html'):
         html=files[file].decode('utf8')
-        html=re.sub(r'\s*<a href="downloads/BoatyTide-Offline.zip".*?</a>','',html)
-        html=re.sub(r'href="(?:\.\./)?(downloads/[^\"]+|specimens/(?:Atlas.pdf|Ferry.docx))"',r'href="'+RAW+r'\1"',html)
-        html=html.replace('全字谱 PDF','全字谱 PDF（联网）').replace('327 页','327 页（联网）').replace('可编辑文稿 · Word','可编辑文稿 · Word（联网）')
+        html=re.sub(r'href="(?:\.\./)?(downloads/[^\"]+|specimens/(?:Atlas\.pdf|Ferry\.docx))"',download,html)
+        html=html.replace(f'https://raw.githubusercontent.com/{REPOSITORY}/main/',raw)
+        html=html.replace(f'{REPOSITORY}/tree/main/',f'{REPOSITORY}/tree/{ref}/')
+        html=re.sub(r'(全字谱 · [\d,]+ 页|全字谱 PDF|可编辑文稿 · Word)',r'\1（联网）',html)
         html=html.replace('<em>下载</em>','<em>联网下载</em>')
+        if '/main/' in html:
+            raise ValueError(f'Unpinned link in {file}')
         files[file]=html.encode('utf8')
+    if linked!=targets:
+        raise ValueError(f'Missing offline downloads: {targets-linked}')
+    print('Offline downloads:',release if published else raw,flush=True)
     pack('Offline',files)
 
-def main():
+def main(release_links=False):
     DEST.mkdir(exist_ok=True)
-    for kind,folder in [('TTF','ttf'),('Web','web'),('Grade','grade')]:
-        files=collect('fonts/'+folder)
-        pack(kind,{path.removeprefix('fonts/'):body for path,body in files.items()})
-    offline()
+    for kind,paths in FONTS.items():
+        pack(kind,{path:(ROOT/'fonts'/path).read_bytes() for path in paths})
+    offline(release_links)
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--release-links',action='store_true',help='Use Release assets even for 3.000')
+    args=parser.parse_args()
+    check_fonts()
+    main(args.release_links)

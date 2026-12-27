@@ -32,7 +32,7 @@ def build():
     for cp in codes:
         if seq and cp==seq[-1][1]+1:seq[-1][1]=cp
         else:seq.append([cp,cp])
-    assert len(codes)==23344
+    assert codes and codes==[cp for start,end in seq for cp in range(start,end+1)]
     (ASSETS/'coverage.js').write_text('window.tideCoverage='+str(seq)+';\n','utf8')
     # Keep numbers, Latin, UI labels, and the identity glyph. Exclude the big
     # character index, which is displayed with unabridged fonts on demand.

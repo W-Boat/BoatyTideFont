@@ -3,6 +3,7 @@
 import io
 import json
 import re
+import sys
 import tempfile
 from contextlib import ExitStack
 from pathlib import Path
@@ -11,14 +12,14 @@ import fitz
 from fontTools import subset
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
-from fontTools.unicodedata import block
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 SOURCE = Path(__file__).resolve().parent
-ROOT = SOURCE.parents[1]
+sys.path.insert(0, str(SOURCE.parent))
+from catalog.metrics import ROOT, STYLES, VERSION, repertoire
+
 SITE = ROOT / 'manual'
-STYLES = {300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold'}
 
 
 def outline(glyphs, name):
@@ -56,10 +57,6 @@ def grade_samples(font):
     axis, = font['fvar'].axes
     if (axis.axisTag, axis.minValue, axis.defaultValue, axis.maxValue) != ('GRAD', -30, 0, 30):
         raise ValueError('Unexpected grade axis')
-    moving = sum(bool(x) for x in font['gvar'].variations.values())
-    if (moving, len(font.getGlyphOrder()) - moving) != (21495, 1857):
-        raise ValueError('Check the grade counts on page 9')
-
     # These letters and ideographs take the full range. No synthetic emboldening.
     text = '海上潮生 ocean'
     names = [font.getBestCmap()[ord(ch)] for ch in text]
@@ -82,19 +79,26 @@ def grade_samples(font):
     return '\n'.join(rows)
 
 
+def statistics(regular, grade):
+    han, extensions = repertoire(regular)
+    if grade.getBestCmap() != regular.getBestCmap() or grade.getGlyphOrder() != regular.getGlyphOrder():
+        raise ValueError('Mismatched grade character or glyph list')
+    moving = sum(bool(x) for x in grade['gvar'].variations.values())
+    glyphs = len(regular.getGlyphOrder())
+    fixed = glyphs - moving
+    if not 0 < moving < glyphs or (VERSION == '3.000' and (moving, fixed) != (21495, 1857)):
+        raise ValueError('Unexpected grade counts')
+    chars = ''.join(extensions.values())
+    counts = dict(CODES=len(regular.getBestCmap()), GLYPHS=glyphs, HAN=han,
+                  MOVING=moving, FIXED=fixed, EXTENSIONS=len(chars),
+                  SUPPLEMENTARY=sum(ord(c) > 0xffff for c in chars))
+    return {key: f'{value:,}' for key, value in counts.items()}, extensions
+
+
 def context(fonts, grade):
     cm = fonts[400].getBestCmap()
-    if len(cm) != 23344 or len(fonts[400].getGlyphOrder()) != 23352:
-        raise ValueError('Check the character and glyph counts on page 2')
-    extensions = {letter: '' for letter in 'ABCDE'}
-    for key in sorted(cm):
-        b = block(key)
-        if b.startswith('CJK Unified Ideographs Extension '):
-            extensions[b[-1]] += chr(key)
-    if list(map(len, extensions.values())) != [77, 36, 44, 8, 108]:
-        raise ValueError('Check extensions on page 16')
-    data = {'WAVE': sea('cover'), 'BLUE': sea('leaf'), 'NIGHT': sea('back'),
-            'GRADES': grade_samples(grade)}
+    data, extensions = statistics(fonts[400], grade)
+    data.update(WAVE=sea('cover'), BLUE=sea('leaf'), NIGHT=sea('back'), GRADES=grade_samples(grade))
     for weight, font in fonts.items():
         if font.getBestCmap() != cm:
             raise ValueError(f'Mismatched cmap at {weight}')
@@ -157,7 +161,7 @@ def pdf_bytes(result):
         pdf.set_toc([[1, p['title'], i+1] for i, p in enumerate(pages)])
         pdf.set_metadata({'title': '舟汐体 · 字体设计手册', 'author': 'boatylab',
                           'subject': '字形与内白、五档字重、墨色轴 GRAD 及排印实例',
-                          'keywords': 'Boaty Tide, 舟汐体, OpenType, GRAD'})
+                          'creator': f'Boaty Tide {VERSION}', 'keywords': 'Boaty Tide, 舟汐体, OpenType, GRAD'})
         for i, page in enumerate(pdf):
             if i == 1:
                 continue
@@ -199,7 +203,7 @@ def main():
         result = typeset(print_source(data, extensions))
         pdf = pdf_bytes(result)
         with fitz.open(stream=pdf, filetype='pdf') as doc:
-            verify(doc, extensions)
+            verify(doc, data, extensions)
             pix = doc[3].get_pixmap(matrix=fitz.Matrix(4/3, 4/3), alpha=False)
             image = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
         reader = (SOURCE / 'reader.html').read_text('utf-8').replace('<!-- PAGES -->', result['html'])

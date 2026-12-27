@@ -4,6 +4,13 @@
 *.docx binary
 *.pdf binary
 *.zip binary
+*.ufoz binary
+*.ttx text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.sh text eol=lf
 *.webp binary
 *.png binary
 *.jpg binary

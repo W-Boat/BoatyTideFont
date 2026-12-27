@@ -22,13 +22,15 @@ def icons():
 def badges():
     """Read the distributed license and count encoded Han characters at build time."""
     license_text = (ROOT/'OFL.txt').read_text(encoding='utf8')
-    version = re.search(r'SIL OPEN FONT LICENSE Version ([0-9.]+)', license_text)[1]
+    ofl_version = re.search(r'SIL OPEN FONT LICENSE Version ([0-9.]+)', license_text)[1]
     with TTFont(ROOT/'fonts/ttf/BoatyTide-Regular.ttf') as font:
         assert font['name'].getDebugName(13).strip() == license_text.strip()
+        version = re.fullmatch(r'Version ([0-9]+\.[0-9]{3})', font['name'].getDebugName(5))[1]
         count = sum(block(cp).startswith('CJK Unified Ideographs') for cp in font.getBestCmap())
     output = ROOT/'tools/site/badges'
     output.mkdir(exist_ok=True)
-    for name, label, value in [('license','许可',f'OFL {version}'),('han','汉字',f'{count:,}')]:
+    for name, label, value in [('version','版本',f'v{version}'),('license','许可',f'OFL {ofl_version}'),
+                               ('han','汉字',f'{count:,}')]:
         svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="86" height="20" role="img" aria-label="{label} {value}">
 <title>{label} {value}</title>
 <rect width="86" height="20" rx="3" fill="#0a1c41"/>
