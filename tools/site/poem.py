@@ -86,17 +86,17 @@ class Sheet:
 
 def verse(n, size):
     first, second = TEXT[n][:-1].split('，')
-    w1, w2 = [(400, 400), (400, 400), (300, 300), (400, 500)][n]
-    return [(first, w1, size, INK), ('，', 500, size, BLUE),
-            (second, w2, size, INK), ('。', 500, size, BLUE)]
+    weight = (300, 400, 500, 600)[n]
+    return [(first, weight, size, INK), ('，', weight, size, BLUE),
+            (second, weight, size, INK), ('。', weight, size, BLUE)]
 
 
 def title(size):
-    return [('《', 400, size, BLUE), ('采桑子', 700, size, INK), ('》', 400, size, BLUE)]
+    return [('《', 700, size, BLUE), ('采桑子', 700, size, INK), ('》', 700, size, BLUE)]
 
 
 def author(size):
-    return [('北宋', 400, size, BLUE), ('·', 700, size, RED), ('欧阳修', 600, size, BLUE)]
+    return [('北宋', 400, size, BLUE), ('·', 500, size, RED), ('欧阳修', 500, size, BLUE)]
 
 
 def poem(compact):
