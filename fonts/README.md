@@ -48,10 +48,12 @@
 | `ccmp`、`mark`、`mkmk` 组合与定位 | `ǖ ǘ ǚ ǜ`、`q̈́` | 可用预组字形，也能把组合附标定位到基字或前一个附标上 |
 | `ss01` 样式集 01 | `boatylab`、`boatylabs` | 第一个独立单词中的首个 `a` 变成帆船，第二个单词保持原样 |
 
-常用排版功能由软件自动调用。帆船替换需手动开启样式集 01。网页上可搭配 `boaty-text` 和 `boaty-sail`，也可直接输入私用区字符 `U+E000`，显示时须指定舟汐体。
+同一字重下，十个数字等宽，适合排时刻表和价目单。中西文混排时，舟汐体为 16 种组合附标提供了定位。实际效果取决于软件的 OpenType 设置。
 
-**数字等宽适合排时刻表。** 同一字重下，每个数字占宽相同。`i` 与 `W` 的宽度不同，英文字母无法按代码列对齐。目前没有独立的等宽版、Nerd Fonts 图标集或编程连字。中文竖排所需的竖向度量和自动标点替换也尚未提供。
+帆船替换需手动开启样式集 01。网页上可搭配 `boaty-text` 和 `boaty-sail`。单独使用帆船时，可输入私用区字符 [U+E000](https://w-boat.github.io/BoatyTideFont/glyphs/#U+E000) 并指定舟汐体。
 
-**核对缺字时，请查看原文。** 浏览器可能自动借用其他字体显示尚未收录的字。将原文粘进[试排页](https://w-boat.github.io/BoatyTideFont/#try)，可按舟汐体自身的码位表定位缺字。要查单字进宽或五档字形，可在[查字页](https://w-boat.github.io/BoatyTideFont/glyphs/)输入 `U+6C50`、`U+0041–005A` 或 `name:comma`。
+## 查字
+
+浏览器可能借用其他字体显示缺字。将原文粘进[试排页](https://w-boat.github.io/BoatyTideFont/#try)，可按舟汐体的码位表定位缺字。在[查字页](https://w-boat.github.io/BoatyTideFont/glyphs/)输入 `U+6C50`、`U+0041–005A` 或 `name:comma`，可以查看单字进宽和五档字形。
 
 分发字体时请随附 [OFL 1.1 许可与版权声明](../OFL.txt)。
