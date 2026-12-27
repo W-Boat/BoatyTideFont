@@ -17,7 +17,7 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 590px)" srcset="specimens/Caisangzi-small.svg">
+    <source media="(max-width: 590px), (min-width: 768px) and (max-width: 854px)" srcset="specimens/Caisangzi-small.svg">
     <img src="specimens/Caisangzi.svg" alt="北宋欧阳修《采桑子·轻舟短棹西湖好》　轻舟短棹西湖好，绿水逶迤。芳草长堤，隐隐笙歌处处随。　无风水面琉璃滑，不觉船移。微动涟漪，惊起沙禽掠岸飞。">
   </picture>
 </p>
