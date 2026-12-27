@@ -7,15 +7,20 @@
 </p>
 
 <p align="center">
-  <a href="#下载与安装">下载字体</a> · <a href="https://w-boat.github.io/BoatyTideFont/#try">在线试排</a> · <a href="https://w-boat.github.io/BoatyTideFont/glyphs/">查字</a> · <a href="https://w-boat.github.io/BoatyTideFont/manual/">设计手册</a>
+  <a href="#下载与安装"><picture><source media="(max-width: 460px)" srcset="tools/site/buttons/download-small.svg"><img alt="下载字体" src="tools/site/buttons/download.svg"></picture></a>
+  <a href="https://w-boat.github.io/BoatyTideFont/#try"><picture><source media="(max-width: 460px)" srcset="tools/site/buttons/try-small.svg"><img alt="在线试排" src="tools/site/buttons/try.svg"></picture></a>
+  <a href="https://w-boat.github.io/BoatyTideFont/glyphs/"><picture><source media="(max-width: 460px)" srcset="tools/site/buttons/glyphs-small.svg"><img alt="查字" src="tools/site/buttons/glyphs.svg"></picture></a>
+  <a href="https://w-boat.github.io/BoatyTideFont/manual/"><picture><source media="(max-width: 460px)" srcset="tools/site/buttons/manual-small.svg"><img alt="设计手册" src="tools/site/buttons/manual.svg"></picture></a>
 </p>
 
 **舟汐体**（Boaty Tide）是一款笔端微圆的开源中文黑体，有五档字重和可变墨色版，可免费商用。
 
-> 无风水面琉璃滑，不觉船移。<br>
-> 微动涟漪，惊起沙禽掠岸飞。
->
-> —— 欧阳修《采桑子》
+<p align="center">
+  <picture>
+    <source media="(max-width: 590px)" srcset="specimens/Caisangzi-small.svg">
+    <img src="specimens/Caisangzi.svg" alt="北宋欧阳修《采桑子·轻舟短棹西湖好》　轻舟短棹西湖好，绿水逶迤。芳草长堤，隐隐笙歌处处随。　无风水面琉璃滑，不觉船移。微动涟漪，惊起沙禽掠岸飞。">
+  </picture>
+</p>
 
 这是一款为我个人的创作而设计的字体。<br>
 我希望它拥有像潮汐一般的呼吸感，像涟漪一样的灵动感，以及像小舟一样的俏皮感。
@@ -37,7 +42,7 @@
 
 重新打开排版软件，搜索 **舟汐体** 或 **Boaty Tide**。部分软件会单独列出细体、中等和半粗。可变墨色版和静态常规版共用家族名，桌面上建议择一安装。
 
-[按字重单独下载](fonts/README.md#桌面)　·　[网页嵌入示例](fonts/README.md#网页)　·　[仓库中的压缩包](downloads/)
+[按字重单独下载](fonts/README.md#桌面) · [网页嵌入示例](fonts/README.md#网页) · [仓库中的压缩包](downloads/)
 
 ## 字重与墨色
 
@@ -55,7 +60,7 @@
 
 排人名、地名时，可以把整段文字粘进[试排页](https://w-boat.github.io/BoatyTideFont/#try)。点选缺字，就能回到它在原文中的位置。要细看一个字，可以在[查字页](https://w-boat.github.io/BoatyTideFont/glyphs/)输入文字或码位，比如 [U+6C50](https://w-boat.github.io/BoatyTideFont/glyphs/#U+6C50)。
 
-[下载 327 页全字谱](https://w-boat.github.io/BoatyTideFont/specimens/Atlas.pdf)　·　[查看多语种字样](https://w-boat.github.io/BoatyTideFont/manual/#scripts)
+[下载 327 页全字谱](https://w-boat.github.io/BoatyTideFont/specimens/Atlas.pdf) · [查看多语种字样](https://w-boat.github.io/BoatyTideFont/manual/#scripts)
 
 ## 排版细节
 
@@ -71,7 +76,7 @@
 
 [![手册内页，舟和汐的笔画、字面宽度和留白](manual/inside.webp)](https://w-boat.github.io/BoatyTideFont/manual/#skeleton)
 
-[手册 PDF](https://w-boat.github.io/BoatyTideFont/manual/BoatyTide.pdf)　·　[《雨后的第一班船》A4 印样](specimens/Ferry.pdf)　·　[可编辑校样](https://w-boat.github.io/BoatyTideFont/specimens/Ferry.docx)　·　[小䴙䴘明信片](specimens/Postcard.pdf)
+[手册 PDF](https://w-boat.github.io/BoatyTideFont/manual/BoatyTide.pdf) · [《雨后的第一班船》A4 印样](specimens/Ferry.pdf) · [可编辑校样](https://w-boat.github.io/BoatyTideFont/specimens/Ferry.docx) · [小䴙䴘明信片](specimens/Postcard.pdf)
 
 打印可选用嵌入字体的 PDF，按实际大小输出。编辑 Word 校样前建议先安装桌面字体，部分软件会忽略文档中的嵌入字体。
 
