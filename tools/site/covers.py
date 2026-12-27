@@ -1,5 +1,8 @@
 """Prepare app icons and render the README plates from the actual website."""
 from pathlib import Path
+import re
+from fontTools.ttLib import TTFont
+from fontTools.unicodedata import block
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageFont,ImageDraw
 
@@ -15,6 +18,25 @@ def icons():
         tile=Image.new('RGBA',(size,size),'#f8f8f2' if size>32 else (255,255,255,0))
         tile.paste('#174dec',(padding,(size-h)//2,padding+w,(size-h)//2+h),img.resize((w,h),Image.Resampling.LANCZOS))
         tile.save(ASSETS/out,optimize=True)
+
+def badges():
+    """Read the distributed license and count encoded Han characters at build time."""
+    license_text = (ROOT/'OFL.txt').read_text(encoding='utf8')
+    version = re.search(r'SIL OPEN FONT LICENSE Version ([0-9.]+)', license_text)[1]
+    with TTFont(ROOT/'fonts/ttf/BoatyTide-Regular.ttf') as font:
+        assert font['name'].getDebugName(13).strip() == license_text.strip()
+        count = sum(block(cp).startswith('CJK Unified Ideographs') for cp in font.getBestCmap())
+    output = ROOT/'tools/site/badges'
+    output.mkdir(exist_ok=True)
+    for name, label, value in [('license','许可',f'OFL {version}'),('han','汉字',f'{count:,}')]:
+        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="86" height="20" role="img" aria-label="{label} {value}">
+<title>{label} {value}</title>
+<rect width="86" height="20" rx="3" fill="#0a1c41"/>
+<path d="M33 0h50a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H33z" fill="#174dec"/>
+<g fill="#fff" font-size="11" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-anchor="middle">
+<text x="16.5" y="14">{label}</text><text x="59.5" y="14">{value}</text>
+</g></svg>\n'''
+        (output/(name+'.svg')).write_text(svg,encoding='utf8',newline='\n')
 
 def plates():
     with sync_playwright() as pl:
@@ -32,4 +54,4 @@ def plates():
         browser.close()
 
 if __name__=='__main__':
-    icons();plates()
+    icons();badges();plates()
