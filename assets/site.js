@@ -19,14 +19,22 @@
     world:'Ταξίδι　Жемчуг　あけぼの\nÉté à la mer　Tiếng Việt',
     fish:'㘎　䶮　䴙䴘　䴔䴖\n𠅤　𣲗　𪟝　𫞩　𬺓',
     dense:'海潮　晨雾　预警\n容器　输赢　温馨\n露　馨　麠　靐　龘',
-    logo:'boatylab\nbo\ue000tylab'
+    logo:'boatylab'
   };
   const known=new Set(), controls=['weight','grade','size','leading','tracking'];
   for(const [start,end] of window.tideCoverage) for(let u=start;u<=end;u++)known.add(u);
   const setPressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
   const enabled=el=>el.getAttribute('aria-pressed')==='true';
+  const sail=$('#sail');
+  function setSail(on){
+    setPressed(sail,on);
+    sail.textContent=on?'还原字母 a':'换成帆船';
+    area.style.setProperty('--ss',Number(on));
+  }
   const signed=v=>(v>0?'+':'')+v;
-  const defaultSize=()=>Math.min(78,Math.max(19,Math.round(innerWidth*(innerWidth<720?.055:.044))));
+  const defaultSize=()=>sample.value==='logo'
+    ? Math.min(108,Math.round(innerWidth*(innerWidth<=720?.118:.073)))
+    : Math.min(78,Math.max(19,Math.round(innerWidth*(innerWidth<720?.055:.044))));
   let noteTimer,draft=null,missing=new Map(),lastLoad=0,engaged=false,customSize=false;
   const status=$('#toast');
   function tell(message){
@@ -59,7 +67,6 @@
       area.style.setProperty('--'+key,values[i]);$('#'+key+'Out').value=outputs[i];
       slider.setAttribute('aria-valuetext',outputs[i]);
     });
-    area.style.setProperty('--ss',Number(enabled($('#sail'))));
   }
   function startLoading(){
     engaged=true;area.classList.add('engaged');
@@ -105,6 +112,9 @@
     }
     $('#summary').textContent=length?`${length.toLocaleString('en-US')} 字符　${missing.size?missing.size+' 种未收录':'全部收录'}`:'0 字符';
     missingButtons();$('#clear').disabled=$('#copy').disabled=!text;
+    // ss01 only affects the first a in the standalone boatylab wordmark.
+    sail.hidden=!/(?:^|[^\p{Script=Latin}\d_])[Bb]oaty[Ll]ab(?![\p{Script=Latin}\d_])/u.test(text);
+    if(sail.hidden&&enabled(sail))setSail(false);
     $('#resume').hidden=!draft||(sample.value==='own'&&Boolean(text));
     if(area.dataset.mode==='weights')all('#weightView p').forEach(p=>p.textContent=text);
     if(area.dataset.mode==='grade')all('#gradeView p').forEach(p=>p.textContent=text);
@@ -124,16 +134,17 @@
     tag.onclick=()=>{$('#weight').value=weight;mode('text');$('#try').scrollIntoView();field.focus({preventScroll:true})};
     row.dataset.face=weight;row.append(tag,line);$('#weightView').append(row);
   }
-  function snapshot(){return {text:field.value,sample:sample.value,params:controls.map(k=>$('#'+k).value),mode:area.dataset.mode,sail:enabled($('#sail')),scroll:field.scrollTop}}
+  function snapshot(){return {text:field.value,sample:sample.value,params:controls.map(k=>$('#'+k).value),mode:area.dataset.mode,sail:enabled(sail),scroll:field.scrollTop}}
   function restore(s){
     field.value=s.text;sample.value=s.sample;
-    controls.forEach((k,i)=>$('#'+k).value=s.params[i]);setPressed($('#sail'),s.sail);
+    controls.forEach((k,i)=>$('#'+k).value=s.params[i]);setSail(s.sail);
     mode(s.mode,false);field.scrollTop=s.scroll;
   }
   let own=false;
   function remember(){if(own&&field.value){draft=snapshot();draft.sample='own'}}
   function example(key){
     own=false;sample.value=key;field.value=examples[key];field.scrollTop=0;
+    setSail(key==='logo');
     if(key==='prose')bodyStyle();
     else{$('#size').value=defaultSize();$('#leading').value=1.55;$('#tracking').value=0;customSize=false}
     tune();update();settle(area);
@@ -143,7 +154,7 @@
     $('#leading').value=1.8;$('#tracking').value=0;customSize=true;tune();if(engaged)startLoading();
   }
   function reset(){
-    remember();$('#weight').value=400;$('#grade').value=0;setPressed($('#sail'),false);
+    remember();$('#weight').value=400;$('#grade').value=0;setSail(false);
     if(area.dataset.mode==='grade'){
       $('#size').value=innerWidth<720?22:32;$('#tracking').value=0;$('#leading').value=1.55;tune();return;
     }
@@ -155,7 +166,7 @@
   field.addEventListener('focus',()=>{if(!engaged)startLoading()});
   field.addEventListener('input',()=>{own=true;sample.value='own';if(!engaged)startLoading();update()});
   sample.onchange=()=>{const key=sample.value;remember();if(!engaged)startLoading();example(key)};
-  $('#sail').onclick=()=>{setPressed($('#sail'),!enabled($('#sail')));tune()};
+  sail.onclick=()=>setSail(!enabled(sail));
   $('#bodySize').onclick=bodyStyle;$('#reset').onclick=reset;
   $('#clear').onclick=()=>{remember();field.value='';own=true;sample.value='own';update();field.focus()};
   $('#resume').onclick=()=>{if(draft){own=true;customSize=true;restore(draft)}};
@@ -186,7 +197,7 @@
   const display=$('#wordDisplay'),toggle=$('#featureToggle');
   const demos={
     arcs:['ocean','o 和 c 的弧线在上下两端收细。沿着小写字母的顶线往右看，e 的中横和弧线之间，还留着一小块白。','显示参考线','隐藏参考线'],
-    sail:['boatylab','在单词 boatylab 里打开 ss01，前一个 a 就变成了帆船。单独使用这面帆，可以复制私用区字符 U+E000。','换成帆船','还原字母 a'],
+    sail:['boatylab','打开样式集 01（ss01），boatylab 的第一个 a 就变成一艘帆船。试排时复制出来仍是字母 a。想单独用这艘船，可以复制帆船字符 U+E000。','换成帆船','还原字母 a'],
     time:['07:35','同一字重的十个数字等宽，可以逐行对齐。开启 calt 后，数字之间的冒号会抬高一点，落在数字的中间。','开启时间冒号','关闭时间冒号'],
     marks:['「潮汐」《听海》','后引号和前书名号各带半格空白。开启字距调整，两个标点就会相互靠近。','收紧标点','还原字距'],
     tones:['ā á ǎ à','声调落在字母上方。把声调从 a 移到 ü，两个圆点和上面的声调之间仍然留有空隙。','换成 ü','换成 a']

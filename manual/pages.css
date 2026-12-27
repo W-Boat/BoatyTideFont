@@ -1,7 +1,7 @@
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .book{font:400 26px/1.65 "Tide Book",sans-serif;color:#091c42;font-synthesis:none;font-kerning:normal;text-rendering:optimizeLegibility;line-break:strict;font-variant-emoji:text;-webkit-print-color-adjust:exact;print-color-adjust:exact;--paper:#f8f6ef;--ink:#091c42;--blue:#164bf0;--red:#cf462d;--pale:#eaf2fa;--gray:#455970}
 p,h1,h2,h3,figure,ul{margin:0}
-a{text-decoration:none;color:inherit}
+a{text-decoration:none;color:inherit;cursor:var(--link-cursor,pointer)}
 b,strong{font-weight:700}
 svg{display:block}
 small{font-size:26px}
@@ -9,6 +9,7 @@ em{font-style:normal}
 section.page{isolation:isolate;position:relative;width:1440px;height:1008px;break-after:page;overflow:hidden;background:var(--paper);--hair:#bdc8c8}
 section.page:last-child{break-after:auto}
 section.night{background:var(--ink);color:var(--paper);--hair:#688392;--blue:#bdd7ff;--gray:#d1deee}
+section.page{--ripple:var(--blue)}
 section.bay{background:#164bf0;color:var(--paper);--hair:#8da9ff;--blue:#ecf1ff;--gray:#e4edff}
 section.mist{background:var(--pale)}
 section.white{background:#fff}

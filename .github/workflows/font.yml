@@ -3,8 +3,16 @@ name: 字体构建与发布
 on:
   push:
     branches: [main]
+    paths: &font_inputs
+      - VERSION
+      - OFL.txt
+      - source/masters/**
+      - source/*.py
+      - source/requirements*.txt
+      - tools/catalog/standard.txt
   pull_request:
     branches: [main]
+    paths: *font_inputs
   workflow_dispatch:
     inputs:
       publish_tag:

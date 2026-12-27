@@ -19,7 +19,8 @@ FONTS={
 OFFLINE=[
     'index.html', 'specimens/Ferry.pdf', 'specimens/Postcard.pdf', 'fonts/grade/BoatyTide-Grade.woff2',
     *('fonts/'+path for path in FONTS['Web']),
-    *('assets/'+name for name in ('common.css','common.js','coverage.js','favicon.png','han.svg','latin.svg',
+    *('assets/'+name for name in ('common.css','common.js','coverage.js','cursor.svg','cursor-link.svg',
+                                  'favicon.png','han.svg','latin.svg',
                                   'outlines.js','sail.svg','site.css','site.js','tide.js','touch.png')),
     *(f'assets/line-{style.lower()}.woff2' for style in STYLES.values()),
     *(f'assets/ui-{style}.woff2' for style in ('regular','medium','bold')),
@@ -100,7 +101,7 @@ def offline(release_links):
         html=html.replace(f'https://raw.githubusercontent.com/{REPOSITORY}/main/',raw)
         html=html.replace(f'{REPOSITORY}/tree/main/',f'{REPOSITORY}/tree/{ref}/')
         html=re.sub(r'(全字谱 · [\d,]+ 页|全字谱 PDF|可编辑文稿 · Word)',r'\1（联网）',html)
-        html=html.replace('<em>下载</em>','<em>联网下载</em>')
+        html=re.sub(r'<em><svg [^>]*><use href="#download-mark"/></svg></em>', '<em>联网下载</em>', html)
         if '/main/' in html:
             raise ValueError(f'Unpinned link in {file}')
         files[file]=html.encode('utf8')

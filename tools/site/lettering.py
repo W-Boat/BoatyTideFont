@@ -1,5 +1,6 @@
 """Draw the masthead and make tiny UI fonts. Originals in fonts/ stay complete."""
 import html,re,json
+from xml.etree import ElementTree
 from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -23,11 +24,28 @@ def lettering(label,style,spacing=0):
     l,b,r,t=zip(*bounds);left,bottom,right,top=min(l)-2,min(b)-2,max(r)+2,max(t)+2
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {-top} {right-left} {top-bottom}" fill="currentColor" role="img" aria-label="{html.escape(label)}"><g transform="scale(1 -1)">{"".join(fig)}</g></svg>'
 
+def cursors():
+    # Keep the cursor aligned with the typeface's sail. The sun at (4, 4)
+    # marks the actual hotspot, clear of the drawing and the text beneath it.
+    sail=ElementTree.parse(ASSETS/'sail.svg').getroot()
+    path=sail.find('.//{http://www.w3.org/2000/svg}path').get('d')
+    for name,ink,tilt in [('cursor','#0a1c41',-6),('cursor-link','#174dec',-13)]:
+        svg=f'''<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+<circle cx="4" cy="4" r="3.2" fill="#fc572d" stroke="#f8f8f2" stroke-width="1.2"/>
+<g transform="rotate({tilt} 16 16)">
+<svg x="4" y="4" width="24" height="23" viewBox="{sail.get('viewBox')}" overflow="visible">
+<path transform="scale(1 -1)" fill="{ink}" stroke="#f8f8f2" stroke-width="57" stroke-linejoin="round" paint-order="stroke" d="{path}"/>
+</svg></g></svg>
+'''
+        (ASSETS/f'{name}.svg').write_text(svg,encoding='utf8',newline='\n')
+
+
 def build():
     for name,text,style,space in [('han','舟汐体','SemiBold',-16),('latin','Boaty Tide','Light',-16),('logo','boatylab','Bold',-12),('sail','\ue000','Bold',0)]:
         drawing=lettering(text,style,space)
         drawing=drawing.replace('currentColor','#174dec' if name=='sail' else '#0a1c41')
         (ASSETS/f'{name}.svg').write_text(drawing+'\n','utf8')
+    cursors()
     f=TTFont(ROOT/'fonts/ttf/BoatyTide-Regular.ttf');codes=sorted(f.getBestCmap());seq=[]
     for cp in codes:
         if seq and cp==seq[-1][1]+1:seq[-1][1]=cp

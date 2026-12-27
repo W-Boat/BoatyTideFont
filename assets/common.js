@@ -48,6 +48,33 @@
     try{localStorage.setItem('boaty-tide-theme',next)}catch{}
   };
 
+  // Wait for a click so scrolling, swiping and cancelled taps leave no wake.
+  const quiet = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+  let press;
+  document.addEventListener('pointerdown', e => {
+    press = e.isPrimary && e.button === 0 && !quiet.matches
+      ? {x:e.clientX, y:e.clientY, time:e.timeStamp, touch:e.pointerType==='touch'} : null;
+  }, {capture:true, passive:true});
+  document.addEventListener('pointercancel', () => {press=null}, true);
+  document.addEventListener('click', e => {
+    const start=press;
+    press=null;
+    if (!start || !e.detail || e.button!==0 || quiet.matches || e.timeStamp-start.time>650) return;
+    if (Math.hypot(start.x-e.clientX, start.y-e.clientY)>9 || !getSelection().isCollapsed) return;
+    const target=e.composedPath()[0];
+    if (target.closest('input:not([type=range]),textarea,[contenteditable=true],:disabled')) return;
+    const wave=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    wave.setAttribute('class',start.touch?'water-ripple touch':'water-ripple');
+    wave.setAttribute('aria-hidden','true');
+    wave.setAttribute('viewBox','0 0 80 40');
+    wave.innerHTML='<ellipse cx="40" cy="20" rx="39" ry="18"/><ellipse cx="40" cy="20" rx="32" ry="14"/><ellipse cx="40" cy="20" rx="25" ry="10"/>';
+    wave.style.left=e.clientX+'px';wave.style.top=e.clientY+'px';
+    wave.style.color=getComputedStyle(target).getPropertyValue('--ripple');
+    // A modal dialog sits above the entire document, including fixed layers.
+    (document.querySelector('dialog[open]') || document.body).append(wave);
+    setTimeout(()=>wave.remove(),780);
+  }, {passive:true});
+
   // Keep one source of truth for form and script updates. The original select
   // also remains the fallback when JavaScript is unavailable.
   window.tideSelect = function enhance(select) {

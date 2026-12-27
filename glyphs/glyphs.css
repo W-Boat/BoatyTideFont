@@ -36,7 +36,7 @@
   border-color: var(--accent);
   box-shadow: inset 0 -1px var(--accent);
 }
-.search svg, .page-turn svg, #closeProof svg {
+.search svg, .page-turn svg, .proof-turn svg, #closeProof svg {
   display: block;
   width: 1.22em;
   flex: none;
@@ -84,14 +84,13 @@
 #faceRange::-moz-range-thumb{border:0;width:14px;height:14px;background:var(--accent);border-radius:50%}
 #faceRange:is(:active,:hover,:focus-visible)::-webkit-slider-thumb{transform:scale(1.25)}
 #ticks{display:flex;justify-content:space-between;margin:-3px -9px 0;line-height:1.6;font-variant-numeric:tabular-nums;color:var(--soft);font-size:16px}
-#ticks span{cursor:pointer;transition:color .16s}
+#ticks span{cursor:var(--link-cursor);transition:color .16s}
 #ticks .active,#ticks span:hover{color:var(--accent);font-weight:500}
 .loupe { grid-area: loupe; min-width: 0 }
 #detail {
   display: block;
   width: 100%;
   height: clamp(238px, 22.6vw, 380px);
-  cursor: zoom-in;
 }
 #detail:not(:disabled):hover, #proofList button:hover { color: var(--ink) }
 #detail svg, #proofList svg { display: block; height: 100%; width: 100% }
@@ -151,6 +150,7 @@
   #cells button:hover { color: var(--ink); background-color: var(--wash) }
 }
 #cells button[aria-pressed=true] {
+  --ripple:var(--paper);
   position: relative;
   border-color: var(--accent);
   background-color: var(--accent);
@@ -196,12 +196,12 @@ body:has(#proof[open]) { overflow: hidden }
   overscroll-behavior: contain;
 }
 #proofList figure { padding: 22px 0; text-align: center }
-#proofList button { width: 100%; display: block; cursor: zoom-in }
+#proofList button { width: 100%; display: block }
 #proofList button svg { aspect-ratio: 1.06; max-height: 52vh }
 #proofList figcaption { font-size: clamp(16px, 1.32vw, 21px); line-height: 1.55; margin-top: 8px }
 #proofList small { display: block; font-size: clamp(16px, 1.12vw, 18px) }
 .proof-turn { justify-content: center; margin-top: 16px; gap: clamp(25px, 4vw, 74px) }
-.proof-turn button { min-height: 44px }
+.proof-turn button { width: 44px; height: 44px; display: grid; place-items: center }
 
 @media (min-width: 901px) and (max-width: 1150px), (max-width: 620px) {
   #subname span { display: block }
@@ -308,7 +308,7 @@ body:has(#proof[open]) { overflow: hidden }
 #proof:has(.zoomed) { height: min(94dvh, 94vw + 240px, 980px) }
 #proofList:has(.zoomed) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) }
 #proofList .zoomed { grid-column: 1/-1; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 8px 0 }
-#proofList .zoomed button { cursor: zoom-out; width: 100%; height: 100% }
+#proofList .zoomed button { width: 100%; height: 100% }
 #proofList .zoomed svg { max-height: 100%; aspect-ratio: auto }
 #proofList .zoomed figcaption { text-align: center }
 @media (prefers-reduced-motion: no-preference) {
