@@ -9,8 +9,8 @@ const opposite=document.querySelector('.reverse article+article');
 for(const line of document.querySelectorAll('.reverse article:first-child :is(h3,p)'))opposite.append(line.cloneNode(true));
 const extensions=/* GROUPS */{};
 for(const [letter,chars] of Object.entries(extensions)){
- const lines=chars.match(/.{1,30}/gu);
- document.querySelector('.extensions').insertAdjacentHTML('beforeend',`<article><h3>扩展 ${letter}<small>${[...chars].length} 字</small></h3><p>${lines.join('<br>')}</p></article>`);
+ const count=[...chars].length;
+ document.querySelector('.extensions').insertAdjacentHTML('beforeend',`<article class="${count<=18?'short':''}"><h3 aria-label="扩展 ${letter}，${count} 字">${letter}<small>${count}</small></h3><p>${chars}</p></article>`);
 }
 const fish=[...'鲈䲠𩽾𩾌𫚭𬶋'],matrix=document.querySelector('.radicals');
 matrix.innerHTML='<div></div>'+fish.map(c=>{

@@ -90,6 +90,9 @@ select option{background:var(--paper);color:var(--ink)}
 #weightView>div{display:grid;grid-template-columns:9% minmax(0,1fr);padding:22px 0;align-items:baseline;border-top:1px solid var(--rule)}
 #weightView button{justify-self:start;color:var(--accent);font-weight:500}
 #weightView p{max-height:50vh;overflow:auto}
+#typeset.vertical[data-mode=text] #editor,#typeset.vertical :is(#weightView,#gradeView) p{writing-mode:vertical-rl;text-orientation:mixed;height:clamp(240px,10em + clamp(44px,5.5vw,90px),clamp(320px,56vh,680px));max-height:none;min-width:0;overflow:auto}
+#typeset.vertical #weightView>div{align-items:start}
+#typeset.vertical #weightView p{width:100%;height:clamp(160px,10em,clamp(320px,56vh,680px))}
 .paper-end{align-items:center;min-height:56px;margin-top:9px;font-size:16px;color:var(--soft)}
 .paper-end .copy-tools{color:var(--ink);gap:4px;justify-content:flex-end;flex-shrink:0;max-width:100%}
 .copy-tools button:not(.icon-button){margin-right:12px}
@@ -171,7 +174,8 @@ select option{background:var(--paper);color:var(--ink)}
 }
 @media(max-width:455px){.heading h2#try-title{width:100%}.modes{gap:26px}.tuning{margin-top:24px}.samples{gap:0 14px}.samples .select-example>span{display:none}.endmatter{gap:16px 21px;font-size:15px}.samples button{font-size:15px}}
 @media(max-width:383px){.mast{padding-bottom:72vw}.actions{font-size:15px}.samples{gap:0 12px}#sampleButton{min-width:5.1em;gap:7px}.endmatter .brand{width:100%}.glyph-note div{font-size:15px}.measure span,output{font-size:15px}}
-@media(max-width:349px){.samples:has(#sail:not([hidden])) #bodySize span{display:none}}
+@media(max-width:520px){.samples #sail{order:1}}
+@media(max-width:389px){.samples #bodySize span{display:none}.samples{column-gap:8px}}
 @media(prefers-reduced-motion:no-preference){
   .mast>*{animation:land .85s var(--ease) both}.mast p{animation-delay:.055s}.mast .actions{animation-delay:.125s}
   @keyframes land{from{opacity:.04;transform:translateY(12px)}to{opacity:1;transform:none}}

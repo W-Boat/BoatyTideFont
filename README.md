@@ -1,9 +1,9 @@
 [![舟汐体 Boaty Tide，海面上一叶帆迎着落日](assets/cover.png)](https://w-boat.github.io/BoatyTideFont/)
 
 <p align="center">
-  <a href="https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.001"><img alt="当前版本 v3.001" src="https://raw.githubusercontent.com/W-Boat/BoatyTideFont/v3.001/tools/site/badges/version.svg"></a>
+  <a href="https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.002"><img alt="当前版本 v3.002" src="https://raw.githubusercontent.com/W-Boat/BoatyTideFont/v3.002/tools/site/badges/version.svg"></a>
   <a href="OFL.txt"><img alt="字体许可 OFL 1.1" src="tools/site/badges/license.svg"></a>
-  <a href="#收字范围"><img alt="收录 21,265 个汉字" src="https://raw.githubusercontent.com/W-Boat/BoatyTideFont/v3.001/tools/site/badges/han.svg"></a>
+  <a href="#收字范围"><img alt="收录 21,876 个汉字" src="https://raw.githubusercontent.com/W-Boat/BoatyTideFont/v3.002/tools/site/badges/han.svg"></a>
   <a href="https://w-boat.github.io/BoatyTideFont/"><img alt="官网可用状态" src="https://img.shields.io/website?url=https%3A%2F%2Fw-boat.github.io%2FBoatyTideFont%2F&amp;label=%E5%AE%98%E7%BD%91&amp;up_message=%E5%9C%A8%E7%BA%BF&amp;down_message=%E7%A6%BB%E7%BA%BF&amp;style=flat&amp;labelColor=0a1c41&amp;up_color=174dec&amp;down_color=53647d"></a>
 </p>
 
@@ -30,7 +30,7 @@
 
 ## 下载与安装
 
-当前字体版本为 **3.001**。日常排版选桌面字体包即可。
+当前字体版本为 **3.002**。日常排版选桌面字体包即可。升级前请先停用旧版。
 
 | 用途 | 文件 | 内容 |
 | --- | --- | --- |
@@ -45,6 +45,14 @@
 
 [按字重单独下载](fonts/README.md#桌面) · [网页嵌入示例](fonts/README.md#网页) · [版本与校验值](https://github.com/W-Boat/BoatyTideFont/releases)
 
+## 同一片海，两种写法
+
+[![同一个「海」，简体中文用两点，日语用一竖](releases/v3.002/tide.png)](https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.002)
+
+在[试排页](https://w-boat.github.io/BoatyTideFont/#try)输入「海」，把语言切到日语。右下方的两点会连成一竖，复制出来仍是同一个「海」。排日文网页时给相应段落加上 `lang="ja"`，就可以在同一行里分别选用中文和日文字形。
+
+这一版还给「常」的两点和「真」的撇捺留出了空隙，调整了 1,475 个汉字，重绘 73 个行内数学符号，新增 ∼ 和 ≒。查看[更新图示](releases/v3.002.md)或[十二页校样](releases/v3.002.pdf)。
+
 ## 字重与墨色
 
 [![一叶舟，千里月。由上至下为 300 细体、400 常规、500 中等、600 半粗、700 粗体。](assets/weights.png)](https://w-boat.github.io/BoatyTideFont/#weights)
@@ -55,13 +63,13 @@
 
 ## 收字范围
 
-舟汐体主要为简体中文横排设计。每档字重收录 **23,360 个 Unicode 码位**，其中有 **21,265 个汉字**，覆盖[《通用规范汉字表》](tools/catalog/standard.txt)全部 8,105 字和 GB 2312 的 6,763 个汉字。
+舟汐体以简体中文为默认字形，支持日文横排与竖排。每档字重收录 **25,517 个 Unicode 码位**，其中有 **21,876 个汉字**，覆盖[《通用规范汉字表》](tools/catalog/standard.txt)全部 8,105 字和 GB 2312 的 6,763 个汉字。
 
-这些汉字里，有 20,992 字来自统一汉字基本区，另有 273 字选自[扩展 A 至 E 区](https://w-boat.github.io/BoatyTideFont/manual/#extensions)。舟汐体还收录了 214 个康熙部首、拉丁字母及扩展、希腊字母、西里尔字母、假名、注音符号和常用标点。
+这些汉字里，有 20,992 字来自统一汉字基本区，另有 884 字选自[扩展 A 至 G 区](https://w-boat.github.io/BoatyTideFont/manual/#extensions)。此外还收录了 421 个兼容汉字、214 个康熙部首、拉丁字母及扩展、希腊字母、西里尔字母、假名、注音符号和常用标点。
 
 排人名、地名时，可以把整段文字粘进[试排页](https://w-boat.github.io/BoatyTideFont/#try)。点选缺字，就能回到它在原文中的位置。要细看一个字，可以在[查字页](https://w-boat.github.io/BoatyTideFont/glyphs/)输入文字或码位，比如 [U+6C50](https://w-boat.github.io/BoatyTideFont/glyphs/#U+6C50)。
 
-[下载 327 页全字谱](https://w-boat.github.io/BoatyTideFont/specimens/Atlas.pdf) · [查看多语种字样](https://w-boat.github.io/BoatyTideFont/manual/#scripts)
+[下载 500 页全字谱](https://w-boat.github.io/BoatyTideFont/specimens/Atlas.pdf) · [查看多语种字样](https://w-boat.github.io/BoatyTideFont/manual/#scripts) · [日语和异体字用法](fonts/README.md#日语与异体字)
 
 ## 排版细节
 
@@ -95,12 +103,12 @@
 
 ## 来源与许可
 
-舟汐体由 [boatylab](https://github.com/W-Boat) 设计，基于 [Noto Sans CJK SC 2.004](https://github.com/notofonts/noto-cjk) 的字稿调整汉字的笔端、部件与留白。拉丁字母、数字和帆船字形随舟汐体一同设计。感谢 Adobe 与 Google 开放这一系列中文字体。
+舟汐体由 [boatylab](https://github.com/W-Boat) 设计，基于 [Noto Sans CJK SC 和 JP 2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004) 调整汉字的笔端、部件与留白。部分音标和历史假名分别取自 [Noto Sans 2.015](https://github.com/notofonts/latin-greek-cyrillic) 和 [Noto Serif Hentaigana 1.000](https://github.com/notofonts/hentaigana)。[字源记录](source/data/sources.json)列出了版本依据和文件校验值。
 
-字体、字稿和字体构建脚本采用 [SIL Open Font License 1.1](OFL.txt)。
+字体、字稿和字体构建脚本采用 [SIL Open Font License 1.1](OFL.txt)。Unicode 字表数据适用 [Unicode 许可](Unicode-LICENSE.txt)。
 
 - **使用**　个人和企业均可用于商业设计、出版、视频、网站和应用，无需另付授权费。用字体制作的文档、图像和印刷品可自行选择许可。
 - **嵌入与分发**　可以嵌入软件或随软件一同分发。分发字体文件时请保留版权声明与许可全文。不得单独出售字体或其中任何组件。
 - **修改与衍生**　可以修改字体。分发衍生字体时须继续采用 OFL 1.1。未经明确许可，不得借原作者或版权方的名义为衍生版本背书。
 
-© 2014–2021 Adobe · Boaty Tide & Boaty Tide Latin, 2026
+© 2014–2021 Adobe · © 2022–2023 The Noto Project Authors · Boaty Tide & Boaty Tide Latin, 2026

@@ -15,6 +15,8 @@ sys.path.insert(0, str(ROOT/'tools'))
 from catalog.metrics import STYLES, VERSION, repertoire
 
 PACKAGES = [f'downloads/BoatyTide-{kind}.zip' for kind in ('TTF', 'Web', 'Grade', 'Offline')]
+if VERSION == '3.002':
+    PACKAGES.append('downloads/BoatyTide-Update.zip')
 ATTACHMENTS = [*PACKAGES, 'specimens/Atlas.pdf', 'specimens/Ferry.docx']
 
 
@@ -92,10 +94,13 @@ def collect():
         files.extend(p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern))
     for rel in sorted(set(files)):
         target = dist / rel
-        if (ROOT/rel).is_symlink():
-            raise ValueError(f'Unexpected symlink {rel}')
+        source = ROOT / rel
+        if source.is_symlink() or not source.resolve().is_relative_to(ROOT) or not source.is_file():
+            raise ValueError(f'Unexpected file {rel}')
+        if not 0 < source.stat().st_size < 100 * 1024**2:
+            raise ValueError(f'Empty or too large for GitHub: {rel}')
         target.parent.mkdir(exist_ok=True, parents=True)
-        shutil.copyfile(ROOT/rel, target)
+        shutil.copyfile(source, target)
     print(f'Staged {len(set(files))} files for Boaty Tide {VERSION}', flush=True)
 
 

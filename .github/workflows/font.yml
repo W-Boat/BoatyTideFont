@@ -6,7 +6,9 @@ on:
     paths: &font_inputs
       - VERSION
       - OFL.txt
+      - Unicode-LICENSE.txt
       - source/masters/**
+      - source/data/**
       - source/*.py
       - source/requirements*.txt
       - tools/catalog/standard.txt
@@ -16,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_tag:
-        description: '留空只做构建。补发未发布的版本时填写与 VERSION 一致的标签，如 v3.001'
+        description: '留空只做构建。补发未发布的版本时填写与 VERSION 一致的标签，如 v3.002'
         type: string
         required: false
         default: ''
@@ -30,6 +32,7 @@ concurrency:
 
 env:
   OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
   PYTHONDONTWRITEBYTECODE: '1'
   PYTHONUTF8: '1'
   PYTHONUNBUFFERED: '1'
@@ -82,6 +85,7 @@ jobs:
             /OFL.txt
             /tools/catalog/standard.txt
             /source/*.py
+            /source/data/
             /source/requirements.txt
             /source/masters/BoatyTide-${{ matrix.style }}.*
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -110,6 +114,111 @@ jobs:
           retention-days: 1
           compression-level: 1
 
+  audit:
+    name: 全量回归 · ${{ matrix.check }}
+    needs: fonts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [outlines, shaping, grade]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /VERSION
+            /OFL.txt
+            /source/*.py
+            /source/data/
+            /source/requirements*.txt
+            /tools/catalog/standard.txt
+            ${{ matrix.check == 'outlines' && '/source/masters/' || '' }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: source/requirements*.txt
+      - &fetch-fonts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: font-*
+          merge-multiple: true
+          path: build/
+          digest-mismatch: error
+      - run: |
+          cp OFL.txt build/
+          python -m pip install --only-binary=:all: -r source/requirements-checks.txt
+      - if: matrix.check == 'outlines'
+        run: python source/audit.py build --jobs 3
+      - if: matrix.check == 'shaping'
+        run: |
+          python source/audit_layout.py --target build/TTF --report build/校验/layout.json
+          python source/check_japanese.py build
+          python source/check_math.py build
+      - if: matrix.check == 'grade'
+        run: |
+          python source/gradecheck.py build
+          python source/sweep.py build
+
+  native:
+    name: 原生排印 · ${{ matrix.os }}
+    needs: fonts
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - &checkout-compat
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /VERSION
+            /tools/compat/
+            /tools/requirements.txt
+      - *fetch-fonts
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: ./tools/compat/wpf.ps1 build
+      - if: runner.os == 'macOS'
+        run: swift tools/compat/coretext.swift build
+
+  browser:
+    name: 网页排印 · ${{ matrix.engine }}
+    needs: fonts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - *checkout-compat
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+      - *fetch-fonts
+      - env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python -m pip install --only-binary=:all: -r tools/requirements.txt
+          python -m playwright install --with-deps "$ENGINE"
+          python tools/compat/browser.py --build build --browser "$ENGINE" --report "$ENGINE.json"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rendering-${{ matrix.engine }}
+          path: ${{ matrix.engine }}.json
+          retention-days: 5
+
   build:
     name: 汇总字体，并行校验与制版
     needs: [plan, fonts]
@@ -124,12 +233,16 @@ jobs:
             /VERSION
             /README.md
             /OFL.txt
+            /Unicode-LICENSE.txt
+            /releases/
             /index.html
             /assets/
             /glyphs/
             /manual/
             /tools/
             /source/*.py
+            /source/data/
+            /source/masters/
             /source/requirements*.txt
             /fonts/README.md
             /fonts/web/text.css
@@ -141,12 +254,7 @@ jobs:
           cache-dependency-path: |
             source/requirements*.txt
             tools/requirements.txt
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: font-*
-          merge-multiple: true
-          path: build/
-          digest-mismatch: error
+      - *fetch-fonts
       - name: 准备字体、排版与浏览器依赖
         run: |
           python -m pip install --only-binary=:all: -r source/requirements-checks.txt -r tools/requirements.txt
@@ -158,6 +266,9 @@ jobs:
           validator=$!
           python tools/release/stage.py
           wait "$validator"
+      - name: 复核定稿母稿、排版数据、更新图示和十二份成品
+        if: needs.plan.outputs.tag == 'v3.002' && (needs.plan.outputs.mode == 'release' || github.ref == 'refs/heads/release/3.002')
+        run: sha256sum --strict -c releases/v3.002.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BoatyTide-${{ needs.plan.outputs.tag }}
@@ -168,7 +279,7 @@ jobs:
 
   release:
     name: 同步成品并发布 Release
-    needs: [plan, build]
+    needs: [plan, build, audit, native, browser]
     if: >-
       github.repository == 'W-Boat/BoatyTideFont' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&

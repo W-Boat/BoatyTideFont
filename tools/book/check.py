@@ -1,9 +1,33 @@
 """Read the PDF independently of its DOM. Run either by build.py or on an existing PDF."""
 
+import io
 import itertools
-from pathlib import Path
+from unicodedata import normalize
 
 import fitz
+import uharfbuzz as hb
+from fontTools.ttLib import TTFont
+
+LOCAL_FORMS = '骨直漢令葛海辻刃'
+
+
+def check_local_forms(woff2):
+    """Exercise the reader's actual subset, where GSUB closure must retain Japanese forms."""
+    with TTFont(io.BytesIO(woff2)) as face:
+        face.flavor = None
+        sfnt = io.BytesIO()
+        face.save(sfnt)
+    font = hb.Font(hb.Face(sfnt.getvalue()))
+    rows = []
+    for language in ('zh-Hans', 'ja'):
+        buf = hb.Buffer()
+        buf.add_str(LOCAL_FORMS)
+        buf.guess_segment_properties()
+        buf.language = language
+        hb.shape(font, buf)
+        rows.append([info.codepoint for info in buf.glyph_infos])
+    assert len(rows[0]) == len(LOCAL_FORMS)
+    assert all(a != b and min(a, b) > 0 for a, b in zip(*rows, strict=True))
 
 
 def print_sizes(page):
@@ -66,10 +90,20 @@ def verify(doc, counts, extensions):
         if number == 9:
             assert all(k in compact for k in ('GRAD', '400', '−30', '+30', counts['MOVING']+'个字形',
                                               counts['FIXED']+'个保留')), compact
+        if number == 14:
+            # The Japanese form of 令 can map back to compatibility U+F9A8 in a PDF glyph trace.
+            pair = LOCAL_FORMS
+            assert compact.count(pair) == 2
+            forms = [(normalize('NFC', chr(c)), gid) for s in page.get_texttrace() for c, gid, *_ in s['chars']
+                     if normalize('NFC', chr(c)) in pair]
+            assert ''.join(c for c, _ in forms) == pair * 2
+            assert all(a[1] != b[1] and min(a[1], b[1]) > 0 for a, b in zip(forms[:len(pair)], forms[len(pair):], strict=True))
         if number == 15:
             assert compact.count('bo\ue000tylab') == 2
         if number == 16:
             sample = ''.join(extensions.values())
+            assert f'汉字扩展{next(iter(extensions))}至{next(reversed(extensions))}' in compact
+            assert all(f'{key}{len(chars)}{chars}' in compact for key, chars in extensions.items())
             assert counts['EXTENSIONS']+'个扩展区汉字' in compact and counts['SUPPLEMENTARY']+'个在补充平面' in compact
             assert ''.join(c for c in text if c in sample) == sample
         if number == 17:
@@ -78,7 +112,10 @@ def verify(doc, counts, extensions):
         if number == 21:
             print_sizes(page)
         if number == 23:
-            assert all(k in compact for k in (counts['HAN']+'个汉字', '8,105', 'WOFF2', 'TTF'))
+            assert all(k in compact for k in (counts['HAN']+'个统一汉字', counts['COMPAT']+'个兼容汉字',
+                                             '8,105', 'WOFF2', 'TTF', 'lang="ja"', 'locl', 'vertical-rl', '全角假名'))
+        if number == 24:
+            assert 'BoatyTide'+counts['VERSION'] in compact and doc.metadata['creator'] == 'Boaty Tide '+counts['VERSION']
     assert faces == set(styles) and round(min_pt, 2) >= 19.5, (faces, min_pt)
     print(f'Verified {len(doc)} pages, {len(toc)} bookmarks, 22 contents links, 23 return links, '
           f'{len(faces)} embedded faces, {min_pt:.1f} pt minimum, {len(sample)} extension characters.')
@@ -86,7 +123,7 @@ def verify(doc, counts, extensions):
 
 if __name__ == '__main__':
     from build import ROOT, SITE, statistics
-    from fontTools.ttLib import TTFont
+    check_local_forms((SITE / 'book-400.woff2').read_bytes())
     with TTFont(ROOT / 'fonts/ttf/BoatyTide-Regular.ttf') as font, TTFont(ROOT / 'fonts/grade/BoatyTide-Grade.ttf') as grade:
         counts, groups = statistics(font, grade)
     with fitz.open(SITE / 'BoatyTide.pdf') as document:

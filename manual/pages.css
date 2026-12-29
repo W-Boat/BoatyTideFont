@@ -115,7 +115,9 @@ section.white{background:#fff}
 .figure-cols b{display:block;font-size:46px;line-height:1.37;margin:20px 0 24px}
 .figure-cols p{font-size:27px;line-height:1.65}
 .languages{left:82px;right:82px;top:227px}
-.languages div{border-top:1px solid var(--hair);display:grid;grid-template-columns:290px 1fr;align-items:center;height:101px}
+.languages div{border-top:1px solid var(--hair);display:grid;grid-template-columns:290px 1fr;align-items:center;height:89px}
+.languages .local-forms{grid-template-columns:290px 1fr 100px 1fr}
+.local-forms b{font-weight:400}
 .languages b{font-size:45px;line-height:1.35}
 .languages small{font-size:28px;color:var(--gray)}
 .sailname{top:269px;left:82px;font-size:252px;line-height:1.17;letter-spacing:0;color:var(--paper)}
@@ -124,12 +126,15 @@ section.white{background:#fff}
 .sail-split h3{font-size:34px;line-height:1.5;margin-bottom:20px}
 .sail-split p{color:var(--gray);font-size:28px;line-height:1.68}
 .sail-split em{color:var(--paper);font-weight:700}
-/* All five extensions, then a close reading at the same coordinates in each face. */
-.extensions{inset:279px 82px auto}
-.extensions article{display:grid;grid-template-columns:218px 1fr;align-items:start;border-top:1px solid var(--hair);padding:11px 0}
-.extensions h3{color:var(--blue);font-size:31px;line-height:45px;font-weight:600}
-.extensions h3 small{font-weight:400;color:var(--gray);margin-left:24px}
-.extensions p{font-size:32px;letter-spacing:3px;line-height:45px;white-space:nowrap}
+/* 45 full-width cells per line. Small extensions share the last row. */
+#extensions .main-title{top:55px}
+#extensions .deck{top:150px}
+.extensions{inset:220px 82px auto;display:grid;grid-template-columns:1fr 1fr;row-gap:4px;line-height:32px}
+.extensions article{display:grid;grid-column:span 2;grid-template-columns:106px 1fr;align-items:start;border-top:1px solid var(--hair);padding-top:2px}
+.extensions article.short{grid-column:span 1}
+.extensions h3{display:flex;justify-content:space-between;padding-right:23px;color:var(--blue);font-size:26px;font-weight:600}
+.extensions h3 small{font-weight:400;color:var(--gray)}
+.extensions p{word-break:break-all}
 .radicals{inset:288px 82px auto;display:grid;grid-template-columns:160px repeat(6,1fr);align-items:center;text-align:center}
 .radicals div{color:var(--gray);font-size:26px;line-height:1.5;padding-bottom:16px}
 .radicals b{display:block;color:var(--blue);font-size:29px;font-weight:600}
@@ -198,5 +203,5 @@ section.white{background:#fff}
 .usage span{white-space:nowrap}
 .backtitle{left:80px;top:195px;line-height:1.04;font-size:139px}
 .backmiddle{left:84px;top:382px;font-size:36px;line-height:1.6}
-.backfoot{position:absolute;left:84px;top:569px;font-size:26px;line-height:1.65;color:#bbcdd2}
+.backfoot{position:absolute;left:84px;top:520px;font-size:26px;line-height:1.55;color:#bbcdd2}
 .usage p,.plate figcaption,.figure-cols p,.sail-split p,.drawing .labels p{text-wrap:pretty}

@@ -16,8 +16,9 @@ from fontTools.unicodedata import block
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 STYLES = ('Light', 'Regular', 'Medium', 'SemiBold', 'Bold')
-EXTRAS = ('.notdef', '时间冒号', '西文间隔号', '西文左单引号', '西文右单引号',
-          '西文左双引号', '西文右双引号', '西文省略号')
+PUNCTUATION = {':': '时间冒号', '·': '西文间隔号', '‘': '西文左单引号', '’': '西文右单引号',
+               '“': '西文左双引号', '”': '西文右双引号', '…': '西文省略号'}
+FORMS = {'ccmp': '组合字形', 'locl': '日文字形', 'vert': '竖排字形', 'uvs': '变体字形'}
 HAN = 'CJK Unified Ideographs'
 LABELS = {
     'Basic Latin': '基础拉丁', 'Latin-1 Supplement': '拉丁补充',
@@ -36,7 +37,15 @@ LABELS = {
     'Enclosed CJK Letters and Months': '带括号的汉字', HAN: '中日韩统一表意文字',
     'Private Use Area': '私用区', 'Vertical Forms': '竖排标点字符',
     'CJK Compatibility Forms': '中日韩兼容形式', 'Halfwidth and Fullwidth Forms': '半角与全角形式',
-    **{f'{HAN} Extension {letter}': f'汉字扩展 {letter}' for letter in 'ABCDE'},
+    'IPA Extensions': '国际音标扩展', 'Greek Extended': '希腊扩展', 'Control Pictures': '控制符图形',
+    'Dingbats': '装饰符号', 'Miscellaneous Mathematical Symbols-B': '其他数学符号 B',
+    'Supplemental Arrows-B': '补充箭头 B', 'CJK Radicals Supplement': '中日韩部首补充',
+    'Kanbun': '汉文训点', 'Katakana Phonetic Extensions': '片假名语音扩展',
+    'CJK Compatibility': '中日韩兼容符号', 'CJK Compatibility Ideographs': '兼容汉字',
+    'CJK Compatibility Ideographs Supplement': '兼容汉字补充',
+    'Kana Supplement': '假名补充', 'Kana Extended-A': '假名扩展 A', 'Kana Extended-B': '假名扩展 B',
+    'Small Kana Extension': '小假名扩展', 'Enclosed Ideographic Supplement': '带圈表意文字补充',
+    **{f'{HAN} Extension {letter}': f'汉字扩展 {letter}' for letter in 'ABCDEFG'},
 }
 
 
@@ -49,13 +58,85 @@ def outlines(sets, glyph):
     return result
 
 
+def substitutions(font):
+    """Keep every input, including aliases and default UVS entries, indexed by text."""
+    cmap = font.getBestCmap()
+    chars = {name: chr(cp) for cp, name in cmap.items()}
+    gsub = font['GSUB'].table
+    lookups = gsub.LookupList.Lookup
+    features = gsub.FeatureList.FeatureRecord
+    rules = {tag: {} for tag in (*FORMS, 'legacy')}
+
+    def add(tag, text, name):
+        if text in rules[tag]:
+            raise ValueError(f'Duplicate {tag} input {text!r}')
+        rules[tag][text] = font.getGlyphID(name)
+
+    def subtables(indices, tag):
+        for index in indices:
+            feature = features[index]
+            if feature.FeatureTag == tag:
+                for n in feature.Feature.LookupListIndex:
+                    for table in lookups[n].SubTable:
+                        yield getattr(table, 'ExtSubTable', table)
+
+    # The Western punctuation and time colon need surrounding text to shape.
+    vertical = {n for feature in features if feature.FeatureTag in ('vert', 'vrt2')
+                for n in feature.Feature.LookupListIndex}
+    for index, lookup in enumerate(lookups):
+        if lookup.LookupType == 1 and index not in vertical:
+            for table in lookup.SubTable:
+                for src, dst in table.mapping.items():
+                    if chars.get(src) in PUNCTUATION and dst not in chars:
+                        add('legacy', chars[src], dst)
+
+    japanese = [i for script in gsub.ScriptList.ScriptRecord if script.ScriptTag == 'hani'
+                for lang in script.Script.LangSysRecord if lang.LangSysTag == 'JAN '
+                for i in lang.LangSys.FeatureIndex]
+    for table in subtables(japanese, 'locl'):
+        for src, dst in table.mapping.items():
+            add('locl', chars[src], dst)
+
+    # Some vertical substitutions start at a combined kana or a punctuation UVS.
+    sources = chars.copy()
+    for table in font['cmap'].tables:
+        if table.format == 14:
+            for selector, pairs in table.uvsDict.items():
+                for cp, name in pairs:
+                    text = chr(cp) + chr(selector)
+                    add('uvs', text, name or cmap[cp])
+                    if name:
+                        sources.setdefault(name, text)
+    indices = range(len(features))
+    for table in subtables(indices, 'ccmp'):
+        for first, ligatures in getattr(table, 'ligatures', {}).items():
+            for lig in ligatures:
+                if lig.LigGlyph not in chars:
+                    text = ''.join(chars[n] for n in [first, *lig.Component])
+                    add('ccmp', text, lig.LigGlyph)
+                    sources[lig.LigGlyph] = text
+    for table in subtables(indices, 'vert'):
+        for src, dst in table.mapping.items():
+            add('vert', sources[src], dst)
+
+    if set(rules['legacy']) != PUNCTUATION.keys():
+        raise ValueError('Incomplete contextual punctuation')
+    counts = {tag: len(rules[tag]) for tag in FORMS}
+    if font['name'].getDebugName(5) == 'Version 3.002' and counts != dict(ccmp=227, locl=8762, vert=290, uvs=14787):
+        raise ValueError(f'Unexpected 3.002 substitutions: {counts}')
+    return rules
+
+
 def catalogue(fonts):
     regular = fonts[1]
     cmap = regular.getBestCmap()
     order = regular.getGlyphOrder()
+    rules = substitutions(regular)
     for style, font in zip(STYLES, fonts, strict=True):
-        if font.getBestCmap() != cmap or font.getGlyphOrder() != order:
-            raise ValueError(f'{style} has inconsistent Unicode mappings or glyph IDs')
+        if (font.getBestCmap() != cmap or font.getGlyphOrder() != order or
+                font['name'].getDebugName(5) != regular['name'].getDebugName(5) or
+                (font is not regular and substitutions(font) != rules)):
+            raise ValueError(f'{style} has inconsistent release, mappings or glyph IDs')
         if font['head'].unitsPerEm != 1000:
             raise ValueError(f'{style} must have 1000 units per em')
 
@@ -95,12 +176,29 @@ def catalogue(fonts):
             item['han'] = 'basic' if key == HAN else 'extension'
         groups.append(item)
 
+    # One row per glyph in the atlas. Several rules may lead to that same row,
+    # or to a glyph that already has a Unicode code point.
+    forms = {0: ('legacy', '')}
+    for tag, inputs in rules.items():
+        for text, gid in inputs.items():
+            forms.setdefault(gid, (tag, text))
     encoded = set(cmap.values())
-    other = [name for name in order if name not in encoded]
-    extras = [{'gid': regular.getGlyphID(name), 'label': label,
-               'widths': [table[name][0] for table in metrics], 'paths': outlines(sets, name)}
-              for name, label in zip(other, EXTRAS, strict=True)]
-    return {'blocks': groups, 'properties': properties, 'standard': standard, 'extras': extras}
+    extras = []
+    for gid, name in enumerate(order):
+        if name in encoded:
+            continue
+        if gid not in forms:
+            raise ValueError(f'No rendering rule for GID {gid}')
+        tag, text = forms[gid]
+        label = FORMS[tag] if tag != 'legacy' else PUNCTUATION.get(text, '.notdef')
+        entry = {'gid': gid, 'label': label, 'kind': tag, 'text': text,
+                 'widths': [table[name][0] for table in metrics]}
+        if tag == 'legacy':
+            entry['paths'] = outlines(sets, name)
+        extras.append(entry)
+    gids = [regular.getGlyphID(cmap[cp]) for cp in sorted(cmap)]
+    return {'blocks': groups, 'properties': properties, 'standard': standard,
+            'extras': extras, 'gids': gids, 'rules': rules}
 
 
 def main():

@@ -4,7 +4,7 @@
 <div class="abs sail heavy" aria-hidden="true">&#xe000;</div>
 </section>
 <section class="page" id="contents" data-title="目录">
-<h2 class="abs contents-title">目录</h2><p class="abs contents-intro">舟汐体是一套横排用的中文黑体。<br>从「舟」的两横，到船票上的一串数字，<br>这本手册写的是笔画之间的距离。</p>
+<h2 class="abs contents-title">目录</h2><p class="abs contents-intro">舟汐体是一款笔端微圆的开源中文黑体。<br>从「舟」的两横，到船票上的一串数字，<br>这本手册写的是笔画之间的距离。</p>
 <div class="counts"><div><b>@@CODES@@</b><span>每档码位</span></div><div><b>@@GLYPHS@@</b><span>每档字形</span></div><div><b>5</b><span>静态字重</span></div></div>
 <nav class="toc"></nav></section>
 <section class="page" id="weight" data-title="五档字重">
@@ -72,13 +72,14 @@
 <div><span class="blue">气温与天气</span><b style="font-weight:600">24℃ ≈ 75℉<br>☀　☁　☂　☃</b><p>度数的小圆圈贴近大写字母的顶端。对照两种温标，看看约等号落在数字的什么位置。</p></div>
 </div>
 </section>
-<section class="page" id="scripts" data-title="多语种与附标">
-<h2 class="main-title">多语种与附标</h2><div class="abs languages">
+<section class="page" id="scripts" data-title="多语种与日文字形">
+<h2 class="main-title">多语种与日文字形</h2><div class="abs languages">
 <div><small>拉丁扩展</small><b style="font-weight:300">São João　Łódź　Tromsø　Rīga</b></div>
 <div><small>拼音与越南语</small><b style="font-weight:400">ǖ ǘ ǚ ǜ　<span lang="vi">Biển xanh　Hà Nội</span></b></div>
 <div><small>希腊字母</small><b lang="el" style="font-weight:500">Άνεμος　Θάλασσα　Ώρα</b></div>
 <div><small>西里尔字母</small><b lang="uk" style="font-weight:600">Київ　Україна　Море і вітер</b></div>
 <div><small>假名与浊点</small><b lang="ja">ざぶざぶ　ぽつぽつ　ダイビング</b></div>
+<div class="local-forms"><small>中文默认字形</small><b lang="zh-Hans">骨直漢令葛海辻刃</b><small>日文</small><b lang="ja">骨直漢令葛海辻刃</b></div>
 <div><small>汉字与注音</small><b style="font-weight:400">舟　ㄓㄡ　　　汐　ㄒㄧ</b></div>
 <div><small>半角谚文字母</small><b lang="ko" style="font-weight:500">ﾡ ﾤ ﾧ ﾩ ﾱ ﾲ ﾵ ﾷ ﾸ ﾺ ﾻ ﾼ ﾽ ﾾ　ￂ ￆ ￌ ￓ ￚ ￜ</b></div>
 </div></section>
@@ -86,9 +87,9 @@
 <h2 class="main-title">第一个 a 是一叶帆</h2><div class="abs sailname heavy" lang="en">bo<b>&#xe000;</b>tylab</div>
 <div class="abs sail-split"><div><h3>保留原文　/　ss01</h3><p>选中 <em>boatylab</em>，开启样式集 01。第一个 a 会显示为帆船，复制时仍保留原文。</p></div><div><h3>直接输入　/　U+E000</h3><p>复制这里的 <em>&#xe000;</em> 或 <em>bo&#xe000;tylab</em>。帆船属于私用区，换字体后可能显示为其他图形。</p></div></div>
 </section>
-<section class="page" id="extensions" data-title="汉字扩展 A 至 E">
-<h2 class="main-title">汉字扩展 A 至 E</h2>
-<p class="deck">舟汐体收录了 @@EXTENSIONS@@ 个扩展区汉字。以下按码位排列，其中 @@SUPPLEMENTARY@@ 个在补充平面。</p>
+<section class="page" id="extensions" data-title="汉字扩展 @@RANGE@@">
+<h2 class="main-title">汉字扩展 @@RANGE@@</h2>
+<p class="deck">共收录 @@EXTENSIONS@@ 个扩展区汉字，其中 @@SUPPLEMENTARY@@ 个在补充平面。各区按码位排列，区名后标出字数。</p>
 <div class="abs extensions"></div>
 </section>
 <section class="page mist" id="radicals" data-title="鱼字旁与五档字重">
@@ -144,11 +145,11 @@
 </section>
 <section class="page" id="usage" data-title="安装与使用">
 <h2 class="main-title">安装与使用</h2><div class="abs usage">
-<article><h3>桌面安装</h3><p>打开所需字重的 TTF 文件并安装。重新打开排版软件，在字体菜单中选择「舟汐体」或 <span>Boaty Tide</span>。</p></article>
-<article><h3>网页使用</h3><p>用 <span>@font-face</span> 引入 WOFF2 文件，为每一档指定对应的 <span>font-weight</span>。若需调节墨色，单独加载带 GRAD 轴的字体。</p></article>
-<article><h3>字号与行距</h3><p>手机正文可先试 18 px、常规 400，行高设为字号的 1.75 倍。段内强调可用 500，小标题可用 600。</p></article>
-<article><h3>覆盖与许可</h3><p>每档含 @@HAN@@ 个汉字，覆盖《通用规范汉字表》全部 8,105 字。分发字体时请保留版权声明和 SIL OFL 1.1 全文。</p></article></div>
+<article><h3>桌面安装</h3><p>先停用旧版，再安装所需字重的 TTF 文件。重新打开排版软件，在字体菜单中选择「舟汐体」或 <span>Boaty Tide</span>。若需调节墨色，单独加载带 GRAD 轴的字体。</p></article>
+<article><h3>网页使用</h3><p>用 <span>@font-face</span> 引入 WOFF2 文件，为每一档指定对应的 <span>font-weight</span>。手机正文可先试 <span>18 px</span>、常规 400，行高设为字号的 1.75 倍。段内强调可用 500，小标题可用 600。</p></article>
+<article><h3>日文字形与竖排</h3><p>默认用简体中文字形。将段落语言设为日语，开启本地化字形（locl）。网页用 <span>lang="ja"</span>，可对照第 14 页的「骨」字。竖排用 <span>writing-mode: vertical-rl</span>，请用全角假名。</p></article>
+<article><h3>覆盖与许可</h3><p>每档含 @@HAN@@ 个统一汉字，另收 @@COMPAT@@ 个兼容汉字。覆盖《通用规范汉字表》全部 8,105 字。分发字体时请保留版权声明和 SIL OFL 1.1 全文。</p></article></div>
 </section>
 <section class="page night back" id="colophon" data-title="字体与许可">
-<div class="wave-area bleed">@@NIGHT@@</div><h2 class="abs backtitle">舟汐体</h2><div class="abs backmiddle">Boaty Tide<br>Light　Regular　Medium　SemiBold　Bold</div><p class="abs backfoot">基于 Noto Sans CJK SC<br>© 2014–2021 Adobe<br>SIL Open Font License 1.1</p>
+<div class="wave-area bleed">@@NIGHT@@</div><h2 class="abs backtitle">舟汐体</h2><div class="abs backmiddle">Boaty Tide　@@VERSION@@<br>Light　Regular　Medium　SemiBold　Bold</div><p class="abs backfoot">基于 Noto Sans CJK SC 与 JP、Noto Sans<br>及 Noto Serif Hentaigana<br>© 2014–2021 Adobe<br>© 2022–2023 The Noto Project Authors<br>SIL Open Font License 1.1</p>
 </section>

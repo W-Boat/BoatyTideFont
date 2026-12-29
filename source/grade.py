@@ -15,6 +15,7 @@ from fontTools.ttLib.tables.TupleVariation import TupleVariation
 from fontdata import STANDARD, is_han, set_metadata, webfont
 from geometry import safe,ink,clean
 from outline import clear
+from locale302 import data as layout_data
 
 def normals(g):
     # In a clockwise outline the left normal points out. Work in the control
@@ -52,7 +53,7 @@ def collapse_near_contacts(g,p,normal):
 
 def graded(g,cp):
     p,normal=normals(g);budget=4 if len(p)<330 else 3
-    if not is_han(cp):budget=3
+    if not (is_han(cp) or 0xf900 <= cp <= 0xfaff):budget=3
     for level in range(budget,0,-1):
         if level==budget-1:normal=collapse_near_contacts(g,p,normal)
         d=np.rint(normal*level).astype(int)
@@ -72,8 +73,9 @@ def graded(g,cp):
 def flexible(cp):
     # Preserve anchors, combining marks, tabular rulings, fixed-size icons and
     # punctuation. Latin kerning is frozen, so constrain the body of each letter.
-    return (is_han(cp) or (0x20 <= cp < 0x2460 and chr(cp).isalnum())
-            or 0x3041 <= cp <= 0x312F)
+    return (is_han(cp) or 0xf900 <= cp <= 0xfaff or (0x20 <= cp < 0x2460 and chr(cp).isalnum())
+            or (0x3041 <= cp <= 0x312F and cp not in (0x3099,0x309a))
+            or 0x31f0 <= cp <= 0x31ff or 0x1b000 <= cp <= 0x1b16f)
 
 
 def setup_axis(font, version, variations):
@@ -103,6 +105,8 @@ def grade_glyphs(font, jobs):
     # Deliver results in code point order regardless of worker completion order.
     glyphs = font['glyf']
     items = [(cp, name) for cp, name in sorted(font.getBestCmap().items()) if flexible(cp)]
+    items.extend((cp,name) for name,cp in layout_data()['grade'].items())
+    assert len({n for _,n in items})==len(items)
     if jobs == 1:
         for cp, name in items:
             yield cp, name, grade_one(cp, glyphs[name])
@@ -141,7 +145,7 @@ def build_grade(root, version, web=True, jobs=1):
                 {'GRAD': (min(0, s), s, max(0, s))},
                 [lut[x*s, y*s] for x, y in points] + [(0, 0)] * 4,
             ) for s in (-1, 1)]
-            standard_moving += cp in STANDARD
+            standard_moving += cp in STANDARD and name not in layout_data()['grade']
             if len(variations) % 4000 == 0:
                 print('GRAD', len(variations), round(time.monotonic() - start, 2), 'seconds', flush=True)
         setup_axis(font, version, variations)

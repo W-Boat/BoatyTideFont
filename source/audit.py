@@ -15,7 +15,15 @@ from outline import clear
 from geometry import clean, ink
 from build import read_glyph
 from masters import open_master
-from fontdata import STYLES, STANDARD, is_han, read_version
+from fontdata import STYLES, STANDARD, is_han as han_range, read_version
+from locale302 import data as layout_data, variants
+
+def is_compatibility(cp):
+    return 0xF900 <= cp <= 0xFAFF or 0x2F800 <= cp <= 0x2FA1F
+
+def is_han(cp):
+    # Report both compatibility blocks separately from the unified blocks.
+    return han_range(cp) and not is_compatibility(cp)
 
 LOCAL={300:'细体',400:'常规',500:'中等',600:'半粗',700:'粗体'}
 SIZES=(12,14,16,18,20,24,32,48,64,80,96)
@@ -67,11 +75,13 @@ def audit_face(root, report, wt, master):
     require(f['name'].getDebugName(5)=='Version '+version and abs(f['head'].fontRevision-float(version))<.00002, 'version')
     require(f['OS/2'].usWeightClass==wt and bool(f['head'].macStyle&1)==(wt==700) and bool(f['OS/2'].fsSelection&32)==(wt==700),'weight')
     require((f['head'].unitsPerEm,f['OS/2'].sxHeight,f['OS/2'].sCapHeight)==(1000,544,720),'metrics')
-    require(order == master.order and len(order) == len(cm) + 8, 'glyph inventory')
+    require(order == master.order and set(order)-set(cm.values()) == set(layout_data()['uncoded']), 'glyph inventory')
     require(STANDARD<=set(cm) and len(STANDARD)==8105,'standard characters')
     bmp = {cp: name for cp, name in cm.items() if cp < 0xFFFF}
-    tables = {(s.platformID, s.platEncID, s.format): s.cmap for s in f['cmap'].tables}
+    tables = {(s.platformID, s.platEncID, s.format): s.cmap for s in f['cmap'].tables if s.format != 14}
     require(tables == {(0,3,4): bmp, (0,4,12): cm, (3,1,4): bmp, (3,10,12): cm}, 'cmap coverage')
+    require([(s.platformID,s.platEncID,s.uvsDict) for s in f['cmap'].tables if s.format==14] == [(0,5,variants())], 'UVS')
+    require(17 in f['OS/2'].getCodePageRanges() and 'vhea' in f and 'vmtx' in f, 'Japanese metrics')
     require('fvar' not in f and 'gvar' not in f,'static face')
     name=f['name'];linked=wt in (400,700)
     for lang,family,style,sub in [(0x409,'Boaty Tide',STYLES[wt],'Bold' if wt==700 else 'Regular'),
@@ -82,9 +92,11 @@ def audit_face(root, report, wt, master):
     require(name.getDebugName(13)==(root/'OFL.txt').read_text(encoding='utf-8'),'embedded license')
     require(len(set(cm.values()))==len(cm),'cmap aliases')
     han = {cp for cp in cm if is_han(cp)}
+    compatibility = {cp for cp in cm if is_compatibility(cp)}
+    require(not han & compatibility, 'Han categories overlap')
     gb={ord(s) for a in range(0xb0,0xf8) for b in range(0xa1,0xff) if (s:=bytes((a,b)).decode('gb2312','ignore'))}
     require(len(gb)==6763 and gb<=han and set(range(0x4E00,0xA000))<=han,'Han')
-    require(all(f['hmtx'][cm[cp]][0]==1000 for cp in han),'Han widths')
+    require(all(f['hmtx'][cm[cp]][0]==1000 for cp in han | compatibility),'Han widths')
     require(set(range(0x100,0x180))<=set(cm),'Latin Extended A')
     require(len({f['hmtx'][cm[ord(c)]][0] for c in digits})==1,'tabular figures')
     require(all(f['hmtx'][cm[ord(c)]][0]==1000 for c in '。，、；：！？”“《》『』〈〉（）【】—…‘’'),'CJK widths')
@@ -100,7 +112,7 @@ def audit_face(root, report, wt, master):
     require(web.getBestCmap()==cm and web.getGlyphOrder()==order and web['hmtx'].metrics==f['hmtx'].metrics,'decoded WOFF2 cmap/width')
     packed=TTFont(woff)
     require(packed.getBestCmap()==cm and packed['hmtx'].metrics==f['hmtx'].metrics,'WOFF2 advances')
-    for tag in ('name','hhea','OS/2','maxp','post','GSUB','GDEF','GPOS','gasp'):
+    for tag in ('name','hhea','vhea','vmtx','OS/2','maxp','post','GSUB','GDEF','GPOS','gasp'):
         require(f.getTableData(tag)==packed.getTableData(tag),('WOFF2 table',tag))
     for att in ('unitsPerEm','xMin','xMax','yMin','yMax','fontRevision','macStyle'):
         require(getattr(f['head'],att)==getattr(packed['head'],att),att)
@@ -110,7 +122,7 @@ def audit_face(root, report, wt, master):
     rev = {n: c for c, n in cm.items()}
     gg, wg, mt = f['glyf'], web['glyf'], f['hmtx'].metrics
     flags=ft.FT_LOAD_NO_HINTING|ft.FT_LOAD_NO_BITMAP|ft.FT_LOAD_RENDER
-    for cp in han:
+    for cp in han | compatibility:
         require(face.get_char_index(cp)==f.getGlyphID(cm[cp]),('FreeType',hex(cp)))
     hf=hb.Font(hb.Face(data));buf=hb.Buffer();buf.add_str(''.join(map(chr,sorted(STANDARD))));buf.guess_segment_properties();hb.shape(hf,buf)
     require([x.codepoint for x in buf.glyph_infos]==[f.getGlyphID(cm[cp])for cp in sorted(STANDARD)],'8105 mapping')
@@ -162,7 +174,7 @@ def audit_face(root, report, wt, master):
                     'ink_units2', 'crossing', 'crossing_precise'] + [f'ink_at_{s}px' for s in SIZES])
         w.writerows(data_rows)
     require(len(empty)==14,'blank character count')
-    result=dict(weight=wt,encoded=len(cm),han=len(han),gb2312=len(gb),glyphs=len(order),nonempty=len(order)-len(empty),
+    result=dict(weight=wt,encoded=len(cm),han=len(han),compatibility=len(compatibility),gb2312=len(gb),glyphs=len(order),nonempty=len(order)-len(empty),
         blank=empty,crossings=cross,crossings_precise=precise,issues=issues,ttf_woff2_equal_glyphs=len(order),
         ufo_equal_glyphs=len(order),standard=len(STANDARD),tabular=mt[cm[48]][0],ots=['ttf','woff2'],
         harfbuzz=tests,rendered=rendered,charset_sha256=sha256(''.join(map(chr,sorted(cm))).encode()).hexdigest(),
@@ -189,13 +201,14 @@ def progression(report):
         if k=='.notdef':group='notdef';ok=len(set(a))==1
         elif cp in range(0x2500,0x25a0):group='joining';ok=len(set(a))==1 and a[0]>0
         elif max(a)==0:group='blank';ok=cp>=0 and (chr(cp).isspace() or cp==0xffa0)
-        elif cp==0x24ff or 0x24eb<=cp<=0x24f4:group='reversed';ok=all(u>v for u,v in zip(a,a[1:]))
+        elif cp==0x24ff or 0x24eb<=cp<=0x24f4 or 0x2776<=cp<=0x277f:group='reversed';ok=all(u>v for u,v in zip(a,a[1:]))
         else:group='alternates' if cp<0 else 'positive';ok=all(u<v for u,v in zip(a,a[1:]))
         if not ok:bad.append([k,a])
         groups[group]+=1
     require(not bad,('ink sequence',bad[:40]))
-    require(groups == dict(positive=len(tables[0])-193, reversed=11, blank=14,
-                           joining=160, alternates=7, notdef=1), groups)
+    unencoded = len(layout_data()['uncoded'])
+    require(groups == dict(positive=len(tables[0])-195-unencoded, reversed=21, blank=14,
+                           joining=160, alternates=unencoded-1, notdef=1), groups)
     return dict(groups=groups,han_median_area=[round(statistics.median(column),1)for column in zip(*han)],issues=bad)
 
 

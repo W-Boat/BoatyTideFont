@@ -25,7 +25,7 @@
       <div class="filters" role="search">
         <label class="search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
-          <input type="search" id="search" aria-label="查找文字、码位或 Unicode 名称" placeholder="输入文字或 U+6C50" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <input type="search" id="search" aria-label="查找文字、变体序列、码位、字形编号或 Unicode 名称" placeholder="输入文字、U+6C50 或 GID" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
         </label>
         <select id="blocks" aria-label="字表与 Unicode 区段"></select>
       </div>
@@ -38,8 +38,8 @@
         <button data-quick="latin">英数</button>
         <button data-quick="marks">标点</button>
         <button data-quick="symbols">符号</button>
-        <button data-quick="scripts">多语种</button>
-        <button data-quick="sail">帆船</button>
+        <button data-quick="locl">日文</button>
+        <button data-quick="uvs">变体</button>
       </div>
 
       <section class="loupe" aria-label="所选字形">
@@ -75,7 +75,9 @@
       <a class="atlas" href="../specimens/Atlas.pdf" download>下载全字谱 PDF</a>
       <details class="search-tips">
         <summary>检索方法</summary>
-        <p>输入一段文字，可按出现顺序查看每个字形。单个码位可写作 <button data-query="U+20164">U+20164</button> 或 <button data-query="0x20164">0x20164</button>，多个码位用空格隔开。</p>
+        <p class="forms-tip">输入单字 <button data-query="葛">葛</button> 对照相关字形。也可直接粘贴变体序列，或连写基字和选择符的码位，如 <button data-query="U+845B U+E0101">U+845B U+E0101</button>。</p>
+        <p class="forms-tip">用 <button data-query="ja:骨直海">ja:骨直海</button> 查日文写法，<button data-query="vert:「ー」">vert:「ー」</button> 查竖排，<button data-query="ㇷ゚">ㇷ゚</button> 查组合字形。字形编号可写作 <button data-query="GID 0">GID 0</button>。</p>
+        <p>单个码位可写作 <button data-query="U+20164">U+20164</button> 或 <button data-query="0x20164">0x20164</button>，多个码位用空格隔开。</p>
         <p>用 <button data-query="U+0041–005A">U+0041–005A</button> 查一段码位，用 <button data-query="name:comma">name:comma</button> 查 Unicode 名称中含有 comma 的字符。</p>
         <p>选中字格后，用方向键移到相邻字形，Page Up 和 Page Down 翻页。对照时可单独放大任一字重，左右键切换字符。进宽以 1,000 单位为一方。</p>
       </details>

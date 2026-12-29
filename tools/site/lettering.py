@@ -1,5 +1,5 @@
 """Draw the masthead and make tiny UI fonts. Originals in fonts/ stay complete."""
-import html,re,json
+import html,json,re
 from xml.etree import ElementTree
 from pathlib import Path
 from fontTools import subset
@@ -40,24 +40,51 @@ def cursors():
         (ASSETS/f'{name}.svg').write_text(svg,encoding='utf8',newline='\n')
 
 
+def ranges(codes):
+    seq=[]
+    for cp in sorted(codes):
+        if seq and cp==seq[-1][1]+1:seq[-1][1]=cp
+        else:seq.append([cp,cp])
+    return seq
+
+
+def coverage():
+    with TTFont(ROOT/'fonts/ttf/BoatyTide-Regular.ttf') as font:
+        codes=set(font.getBestCmap())
+        # Include default UVS records too. A None glyph means the base glyph is used.
+        selectors={}
+        for table in font['cmap'].tables:
+            if table.format==14:
+                for vs,entries in table.uvsDict.items():
+                    bases={cp for cp,_ in entries}
+                    if not bases<=codes or len(bases)!=len(entries) or vs in selectors:
+                        raise ValueError(f'Invalid variation sequence list for U+{vs:04X}')
+                    selectors[vs]=ranges(bases)
+    data={'tideCoverage':ranges(codes),'tideSelectors':selectors}
+    script=''.join(f'window.{k}='+json.dumps(v,separators=(',',':'))+';\n' for k,v in data.items())
+    (ASSETS/'coverage.js').write_text(script,encoding='utf8',newline='\n')
+    return codes
+
+
 def build():
     for name,text,style,space in [('han','舟汐体','SemiBold',-16),('latin','Boaty Tide','Light',-16),('logo','boatylab','Bold',-12),('sail','\ue000','Bold',0)]:
         drawing=lettering(text,style,space)
         drawing=drawing.replace('currentColor','#174dec' if name=='sail' else '#0a1c41')
         (ASSETS/f'{name}.svg').write_text(drawing+'\n','utf8')
     cursors()
-    f=TTFont(ROOT/'fonts/ttf/BoatyTide-Regular.ttf');codes=sorted(f.getBestCmap());seq=[]
-    for cp in codes:
-        if seq and cp==seq[-1][1]+1:seq[-1][1]=cp
-        else:seq.append([cp,cp])
-    assert codes and codes==[cp for start,end in seq for cp in range(start,end+1)]
-    (ASSETS/'coverage.js').write_text('window.tideCoverage='+str(seq)+';\n','utf8')
+    codes=coverage()
     # Keep numbers, Latin, UI labels, and the identity glyph. Exclude the big
     # character index, which is displayed with unabridged fonts on demand.
     chars='舟汐体简体中文黑体字样试排查字在线设计手册下载字体切换至深色浅色打开菜单关闭常规暗淡墨海白帆岛船雨潮风行间距前后首页目录上一页下一页共纸张全部更多返回授权许可复制分享图文打印细体中等半粗体常规放大缩小还原调整正文字号标题符号默认展开收起数字标点拉丁字母汉字五档英文等宽对照查看请输入目标位置未录页面预览码位基本字库在文档使用规范没有匹配的字符参考线雅黑帆船笔画集位置反馈问题更改重置明信片尺寸海面与潮汐细节\ue000→↗←↓↑，。；！？、：「」《》“”·…—（）×−　＋'
-    for p in [ROOT/'index.html',ROOT/'glyphs/index.html',ROOT/'manual/index.html',*ASSETS.glob('*.js'),*ROOT.glob('glyphs/*.js'),*ROOT.glob('manual/*.js')]:
-        if p.is_file() and p.stat().st_size<100000:
-            chars+=''.join(re.findall('[\u3000-\u9fff\uff01-\uff60]',p.read_text('utf8')))
+    for p in [ROOT/'index.html',ROOT/'glyphs/index.html',ASSETS/'common.js',ASSETS/'site.js',
+              ROOT/'glyphs/glyphs.js',ROOT/'tools/catalog/build.py',ROOT/'manual/reader.js']:
+        if p.is_file():
+            chars+=''.join(c for c in p.read_text('utf8') if ord(c)>126 and ord(c) in codes)
+    # The book pages use separate fonts. Only the reader controls and chapter names use UI.
+    manual=ROOT/'manual/index.html'
+    if manual.is_file():
+        shell,_,pages=manual.read_text('utf8').partition('<template')
+        chars+=html.unescape(shell+''.join(re.findall(r'data-title="([^"]+)"',pages)))
     lines='一叶舟，千里月潮汐晚风吹过，船帆慢慢鼓了起来。Across the bay, 07:35 Far at sea ocean boatylab 通往海面「开船了！」“等一等。”明天几点？「有船吗？」《听海》\ue000Été à la mer Áéǎàǖǘǚǜāáǎàãöéỵệắ船票港湾'
     faces=['Light','Regular','Medium','SemiBold','Bold']
     drawings={c:[] for c in '舟汐体'}
@@ -66,14 +93,19 @@ def build():
             for c,paths in drawings.items():
                 pen=SVGPathPen(None);f['glyf'][f.getBestCmap()[ord(c)]].draw(pen,None);paths.append(pen.getCommands())
     (ASSETS/'outlines.js').write_text('window.tideOutlines='+json.dumps(drawings,ensure_ascii=False)+';\n','utf8')
-    for family,styles,body in [('line',faces,lines),('ui',['Regular','Medium','Bold'],chars)]:
+    for family,styles,body,label,zh in [('line',faces,lines,'Lines','字样'),('ui',['Regular','Medium','Bold'],chars,'UI','界面')]:
+      wanted=(set(map(ord,body))|set(range(32,256)))&codes
       for style in styles:
         src=ROOT/'fonts/ttf'/f'BoatyTide-{style}.ttf';font=TTFont(src,recalcTimestamp=False)
         opts=subset.Options();opts.layout_features=['*'];opts.name_IDs=['*'];opts.name_languages=['*'];opts.hinting=False
-        cutter=subset.Subsetter(opts);cutter.populate(unicodes=set(map(ord,body))|set(range(32,255)));cutter.subset(font)
+        cutter=subset.Subsetter(opts);cutter.populate(unicodes=wanted);cutter.subset(font)
+        # FontTools also keeps mirrored symbols for bidirectional text.
+        missing=wanted-set(font.getBestCmap())
+        if missing:
+            raise ValueError(f'Incomplete {family} subset for {style}: {sorted(missing)}')
         for n in font['name'].names:
             if n.nameID in (1,3,4,6,16):
-                name=n.toUnicode().replace('BoatyTide-', 'BoatyTideSite-').replace('Boaty Tide','Boaty Tide Site').replace('舟汐体','舟汐体网页子集')
+                name=n.toUnicode().replace('BoatyTide-',f'BoatyTideSite{label}-').replace('Boaty Tide',f'Boaty Tide Site {label}').replace('舟汐体',f'舟汐体网页{zh}子集')
                 n.string=name.encode(n.getEncoding())
         font.flavor='woff2';path=ASSETS/(family+'-'+style.lower()+'.woff2');font.save(path)
         print(family,style,len(font.getBestCmap()),path.stat().st_size)

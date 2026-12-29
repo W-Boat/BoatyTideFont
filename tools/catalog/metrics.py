@@ -11,16 +11,23 @@ ROOT = Path(__file__).resolve().parents[2]
 STYLES = {300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold'}
 HAN = 'CJK Unified Ideographs'
 EXTENSION = HAN + ' Extension '
+COMPATIBILITY = 'CJK Compatibility Ideographs'
 VERSION = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
 if not re.fullmatch(r'[1-9][0-9]*\.[0-9]{3}', VERSION) or int(VERSION.split('.')[0]) < 3:
     raise ValueError('Expected VERSION in the form 3.000 or higher')
 
 
+def compatibility_count(font):
+    """Count both compatibility ideograph blocks, separately from unified Han."""
+    return sum(block(cp).startswith(COMPATIBILITY) for cp in font.getBestCmap())
+
+
 def repertoire(font):
     cmap = font.getBestCmap()
     order = font.getGlyphOrder()
-    if len(set(cmap.values())) != len(cmap) or len(order) != len(cmap) + 8:
-        raise ValueError('Expected a distinct glyph per code point and eight unencoded glyphs')
+    encoded = set(cmap.values())
+    if len(encoded) != len(cmap) or not encoded.issubset(order) or len(set(order)) != len(order):
+        raise ValueError('Expected a distinct glyph per code point in the default cmap')
     blocks = Counter(block(cp) for cp in sorted(cmap))
     han = sum(n for name, n in blocks.items() if name.startswith(HAN))
     extensions = {}
@@ -28,14 +35,17 @@ def repertoire(font):
         group = block(cp)
         if group.startswith(EXTENSION):
             extensions.setdefault(group.removeprefix(EXTENSION), []).append(chr(cp))
-    if VERSION in ('3.000', '3.001'):
-        # 3.001 completes the basic range. Later versions may change coverage.
+    baseline = (len(cmap), len(order), len(blocks), han, sum(cp > 0xffff for cp in cmap),
+                {k: len(v) for k, v in extensions.items()}, compatibility_count(font))
+    if VERSION in ('3.000', '3.001', '3.002'):
         basic_end = 0x9FEF if VERSION == '3.000' else 0x9FFF
         added = basic_end - 0x9FEF
-        baseline = (len(cmap), len(order), len(blocks), han, sum(cp > 0xffff for cp in cmap),
-                    {k: len(v) for k, v in extensions.items()})
-        if (baseline != (23344+added, 23352+added, 38, 21249+added, 196, dict(A=77, B=36, C=44, D=8, E=108))
-                or not all(cp in cmap for cp in range(0x4E00, basic_end+1))):
+        expected = (23344+added, 23352+added, 38, 21249+added, 196,
+                    dict(A=77, B=36, C=44, D=8, E=108), 0)
+        if VERSION == '3.002':
+            expected = (25517, 35761, 57, 21876, 1001,
+                        dict(A=309, B=383, C=45, D=33, E=108, F=4, G=2), 421)
+        if baseline != expected or not all(cp in cmap for cp in range(0x4E00, basic_end+1)):
             raise ValueError(f'Unexpected {VERSION} repertoire: {baseline}')
     return han, {letter: ''.join(chars) for letter, chars in extensions.items()}
 

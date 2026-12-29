@@ -95,6 +95,8 @@
 #detail:not(:disabled):hover, #proofList button:hover { color: var(--ink) }
 #detail svg, #proofList svg { display: block; height: 100%; width: 100% }
 .glyph { font-family: Tide; font-feature-settings: 'locl' 0; font-variant-emoji: text }
+.glyph[lang=ja] { font-feature-settings: 'locl' 1 }
+.glyph.vertical { font-feature-settings: 'locl' 0, 'vert' 1 }
 .glyph.waiting, #cells button.waiting { color: transparent; fill: transparent }
 .frame, .diagonals, .measure {
   fill: none;
@@ -257,7 +259,7 @@ body:has(#proof[open]) { overflow: hidden }
   #blocksButton { border-color: var(--rule) }
   #links { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; row-gap: 1px }
   #links button::after { width: 2em; margin-inline: auto }
-  #links button:nth-child(4)::after, #links button:nth-child(5)::after, #links button:nth-child(9)::after { width: 3em }
+  #links button:nth-child(4)::after, #links button:nth-child(5)::after { width: 3em }
   .loupe {
     grid-template-areas: 'weight weight' 'detail info' 'actions actions';
     grid-template-columns: 40% minmax(0, 1fr);

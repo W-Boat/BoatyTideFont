@@ -13,28 +13,45 @@
       '回程的船票夹在书里，背面印着一张小地图。岛的轮廓像一片叶子，刚才走过的路，拇指一按就盖住了。',
       '下午四点，潮水涨到第二级石阶。卖鱼的人收了摊，空桶倒扣在小推车上。那张报纸叠得方方正正，塞在车把和铃铛之间。'
     ].join('\n\n'),
+    forms:'骨　直　漢　令\n葛　海　辻　刃',
+    kana:'「潮が満ちたよ。」\n小さなヨットが、\nゆっくり港を出た。\nコーヒーが冷めた。',
+    variants:'葛\u{E0100} 葛\u{E0101}　辻\u{E0100} 辻\u{E0101}\n神\u{E0100} 神\u{E0101}　邊\u{E0100} 邊\u{E0101}\n𠮷野　髙橋　山﨑',
     latin:'ocean  office  vessel\n0O  1Il  5S  8B　07:35　¥128.00',
     marks:'「今天有船吗？」\n她说：“有，等潮水上来。”',
-    signs:'← ↑ → ↓　Ⅰ Ⅱ Ⅲ Ⅳ\n≠ ≈ ≤ ≥　∑ ∫ √ ∞\n☀ ☁ ☂ ☏　♩ ♪ ♫ ♬',
+    signs:'← ↑ → ↓　Ⅰ Ⅱ Ⅲ Ⅳ\n≠ ≈ ≒ ∼ ≤ ≥　∑ ∫ √ ∞\n☀ ☁ ☂ ☏　♩ ♪ ♫ ♬',
     world:'Ταξίδι　Жемчуг　あけぼの\nÉté à la mer　Tiếng Việt',
     fish:'㘎　䶮　䴙䴘　䴔䴖\n𠅤　𣲗　𪟝　𫞩　𬺓',
     dense:'海潮　晨雾　预警\n容器　输赢　温馨\n露　馨　麠　靐　龘',
     logo:'boatylab'
   };
-  const known=new Set(), controls=['weight','grade','size','leading','tracking'];
-  for(const [start,end] of window.tideCoverage) for(let u=start;u<=end;u++)known.add(u);
+  const controls=['weight','grade','size','leading','tracking'];
+  function codepoints(ranges){
+    const result=new Set();
+    for(const [start,end] of ranges)for(let u=start;u<=end;u++)result.add(u);
+    return result;
+  }
+  const known=codepoints(window.tideCoverage),selectors=new Map();
+  for(const [vs,ranges] of Object.entries(window.tideSelectors||{}))selectors.set(+vs,codepoints(ranges));
+  const isSelector=cp=>(cp>=0xfe00&&cp<=0xfe0f)||(cp>=0xe0100&&cp<=0xe01ef);
   const setPressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
   const enabled=el=>el.getAttribute('aria-pressed')==='true';
   const sail=$('#sail');
+  const japanese=$('#japanese'),vertical=$('#vertical');
+  function setLayout(ja,upright){
+    area.lang=ja?'ja':'zh-Hans';area.classList.toggle('vertical',upright);
+    setPressed(japanese,ja);setPressed(vertical,upright);
+  }
   function setSail(on){
     setPressed(sail,on);
     sail.textContent=on?'还原字母 a':'换成帆船';
     area.style.setProperty('--ss',Number(on));
   }
   const signed=v=>(v>0?'+':'')+v;
-  const defaultSize=()=>sample.value==='logo'
-    ? Math.min(108,Math.round(innerWidth*(innerWidth<=720?.118:.073)))
-    : Math.min(78,Math.max(19,Math.round(innerWidth*(innerWidth<720?.055:.044))));
+  function defaultSize(){
+    if(sample.value==='logo')return Math.min(108,Math.round(innerWidth*(innerWidth<=720?.118:.073)));
+    if(sample.value==='kana')return Math.min(56,Math.max(24,Math.floor(Math.min(innerHeight*.046,innerWidth*.096))));
+    return Math.min(78,Math.max(19,Math.round(innerWidth*(innerWidth<720?.055:.044))));
+  }
   let noteTimer,draft=null,missing=new Map(),lastLoad=0,engaged=false,customSize=false;
   const status=$('#toast');
   function tell(message){
@@ -74,19 +91,25 @@
     const fonts=mode==='grade'?['400 24px "Tide Grade"']:(mode==='weights'?Object.keys(labels):[$('#weight').value]).map(w=>w+' 24px Tide');
     loading.hidden=true;
     const message=setTimeout(()=>{if(lastLoad===id){loading.textContent='正在载入字形…';loading.hidden=false}},380);
-    Promise.all(fonts.map(name=>document.fonts.load(name))).then(()=>{
+    Promise.all(fonts.map(async name=>{
+      const faces=await document.fonts.load(name,'舟');
+      if(!faces.length)throw Error('Missing font face: '+name);
+    })).then(()=>{
       if(id===lastLoad)loading.hidden=true;
     },()=>{if(id===lastLoad){loading.textContent='字体未能载入，当前由系统字体代显。请重新载入页面。';loading.hidden=false}}).finally(()=>clearTimeout(message));
   }
   function focusMissing(offset,char){
     field.focus({preventScroll:true});field.setSelectionRange(offset,offset+char.length);
-    if(field.scrollHeight>field.clientHeight){
+    const upright=getComputedStyle(field).writingMode==='vertical-rl';
+    if(upright?field.scrollWidth>field.clientWidth:field.scrollHeight>field.clientHeight){
       const probe=field.cloneNode();probe.removeAttribute('id');probe.className='measure-text';
       const style=getComputedStyle(field);
       for(const key of ['font','fontWeight','fontSize','fontFamily','lineHeight','letterSpacing','whiteSpace','padding','overflowWrap','tabSize','fontFeatureSettings'])probe.style[key]=style[key];
-      Object.assign(probe.style,{position:'fixed',top:'0',left:'0',height:'0',width:field.clientWidth+'px',visibility:'hidden',overflow:'hidden'});
+      Object.assign(probe.style,{position:'fixed',top:'0',left:'0',writingMode:style.writingMode,visibility:'hidden',overflow:'hidden',
+        height:upright?field.clientHeight+'px':'0',width:upright?'0':field.clientWidth+'px'});
       probe.value=field.value.slice(0,offset+char.length);area.append(probe);
-      field.scrollTop=probe.scrollHeight-parseFloat(style.paddingBottom)-(parseFloat(style.lineHeight)+field.clientHeight)/2;
+      if(upright)field.scrollLeft=-probe.scrollWidth+parseFloat(style.paddingLeft)+(parseFloat(style.lineHeight)+field.clientWidth)/2;
+      else field.scrollTop=probe.scrollHeight-parseFloat(style.paddingBottom)-(parseFloat(style.lineHeight)+field.clientHeight)/2;
       probe.remove();
     }
     field.scrollIntoView({block:'nearest'});
@@ -97,20 +120,35 @@
     for(const [char,offset] of missing){
       const b=document.createElement('button');
       if(list.childElementCount===limit){b.textContent=`显示全部 ${missing.size} 种`;b.onclick=()=>missingButtons(Infinity);list.append(b);break}
-      const glyph=document.createElement('bdi'),cp='U+'+char.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
+      const glyph=document.createElement('bdi'),cp=Array.from(char,c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' ');
       glyph.textContent=char;b.append(glyph,' '+cp);b.title='定位 '+cp;b.onclick=()=>focusMissing(offset,char);list.append(b);
     }
   }
   function update(){
     const text=field.value;
-    let length=0,offset=0;missing=new Map();
-    for(const ch of text){
-      if(!/\s/u.test(ch)){
-        length++;if(!known.has(ch.codePointAt(0))&&!missing.has(ch))missing.set(ch,offset);
-      }
+    let length=0,variants=0;missing=new Map();
+    // A variation selector belongs to its immediate base. Textarea offsets use UTF-16.
+    for(let offset=0;offset<text.length;){
+      const start=offset,cp=text.codePointAt(offset),ch=String.fromCodePoint(cp);
       offset+=ch.length;
+      if(/\s/u.test(ch))continue;
+      length++;
+      let covered=known.has(cp);
+      const vs=text.codePointAt(offset);
+      if(!isSelector(cp)&&isSelector(vs)){
+        offset+=String.fromCodePoint(vs).length;
+        covered=covered&&selectors.get(vs)?.has(cp);
+        if(covered)variants++;
+      }
+      if(!covered){
+        const item=text.slice(start,offset);
+        if(!missing.has(item))missing.set(item,start);
+      }
     }
-    $('#summary').textContent=length?`${length.toLocaleString('en-US')} 字符　${missing.size?missing.size+' 种未收录':'全部收录'}`:'0 字符';
+    const summary=[`${length.toLocaleString('en-US')} 字符`];
+    if(variants)summary.push(`含 ${variants} 个已收变体序列`);
+    if(length)summary.push(missing.size?`${missing.size} 种未收录，可能由系统代显`:'全部收录');
+    $('#summary').textContent=summary.join('　');
     missingButtons();$('#clear').disabled=$('#copy').disabled=!text;
     // ss01 only affects the first a in the standalone boatylab wordmark.
     sail.hidden=!/(?:^|[^\p{Script=Latin}\d_])[Bb]oaty[Ll]ab(?![\p{Script=Latin}\d_])/u.test(text);
@@ -134,16 +172,19 @@
     tag.onclick=()=>{$('#weight').value=weight;mode('text');$('#try').scrollIntoView();field.focus({preventScroll:true})};
     row.dataset.face=weight;row.append(tag,line);$('#weightView').append(row);
   }
-  function snapshot(){return {text:field.value,sample:sample.value,params:controls.map(k=>$('#'+k).value),mode:area.dataset.mode,sail:enabled(sail),scroll:field.scrollTop}}
+  function snapshot(){return {text:field.value,sample:sample.value,params:controls.map(k=>$('#'+k).value),mode:area.dataset.mode,
+    sail:enabled(sail),ja:enabled(japanese),vertical:enabled(vertical),scroll:field.scrollTop,left:field.scrollLeft}}
   function restore(s){
     field.value=s.text;sample.value=s.sample;
     controls.forEach((k,i)=>$('#'+k).value=s.params[i]);setSail(s.sail);
-    mode(s.mode,false);field.scrollTop=s.scroll;
+    setLayout(!!s.ja,!!s.vertical);mode(s.mode,false);field.scrollTop=s.scroll;field.scrollLeft=s.left||0;
   }
   let own=false;
   function remember(){if(own&&field.value){draft=snapshot();draft.sample='own'}}
   function example(key){
-    own=false;sample.value=key;field.value=examples[key];field.scrollTop=0;
+    own=false;sample.value=key;field.value=examples[key];
+    setLayout(key==='kana'||key==='variants',key==='kana');
+    field.scrollTop=field.scrollLeft=0;
     setSail(key==='logo');
     if(key==='prose')bodyStyle();
     else{$('#size').value=defaultSize();$('#leading').value=1.55;$('#tracking').value=0;customSize=false}
@@ -167,6 +208,8 @@
   field.addEventListener('input',()=>{own=true;sample.value='own';if(!engaged)startLoading();update()});
   sample.onchange=()=>{const key=sample.value;remember();if(!engaged)startLoading();example(key)};
   sail.onclick=()=>setSail(!enabled(sail));
+  japanese.onclick=()=>setLayout(!enabled(japanese),enabled(vertical));
+  vertical.onclick=()=>setLayout(enabled(japanese),!enabled(vertical));
   $('#bodySize').onclick=bodyStyle;$('#reset').onclick=reset;
   $('#clear').onclick=()=>{remember();field.value='';own=true;sample.value='own';update();field.focus()};
   $('#resume').onclick=()=>{if(draft){own=true;customSize=true;restore(draft)}};

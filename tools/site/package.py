@@ -1,4 +1,4 @@
-"""Build four checked distributions. All font files are copied byte for byte."""
+"""Build checked distributions. All font files are copied byte for byte."""
 import argparse
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
@@ -28,8 +28,19 @@ OFFLINE=[
     *('manual/'+name for name in ('BoatyTide.pdf','index.html','inside.webp','narrow.css','pages.css','reader.css','reader.js')),
     *(f'manual/book-{weight}.woff2' for weight in STYLES),
 ]
-NOTICE='\n\n舟汐体使用 SIL Open Font License 1.1 许可。分发字体时须一并保留版权和 OFL.txt 许可全文。\n'
+PLATES=('tide', 'edits', 'local', 'vertical', 'variants', 'math')
+NOTICE='\n\n舟汐体采用 SIL Open Font License 1.1。分发字体时请保留版权声明、OFL.txt 和 Unicode-LICENSE.txt。\n'
 NOTES={
+    'Update':'''舟汐体  Boaty Tide  ·  更新图示
+
+01  同一片海，两种写法
+02  常与真，3.001 和 3.002 粗体对照
+03  语言与地区字形
+04  日语横排与竖排
+05  异体字与选择符
+06  行内数学符号
+
+附 12 页 PDF 校样。对照图中标有 3.001 的字样来自上一版。''',
     'TTF':'''舟汐体  Boaty Tide
 
 300　细体  Light
@@ -38,8 +49,10 @@ NOTES={
 600　半粗  SemiBold
 700　粗体  Bold
 
+升级时先移除旧版。静态常规与可变墨色版同名，建议择一安装。
 解压后选中五款 TTF，在 Windows 上右键选择「安装」，在 macOS 上用「字体册」添加。
-重新打开排版软件，搜索「舟汐体」或 Boaty Tide。正文可从 400 常规试起。''',
+重新打开排版软件，搜索「舟汐体」或 Boaty Tide。部分软件会单列细体、中等和半粗。
+排日语时请将文字语言设为日语。竖排优先用全角假名。异体字和竖排效果取决于软件的排版支持。''',
     'Web':'''舟汐体  Boaty Tide
 
 将 web 目录放到网页旁，在 head 中引入样式表。
@@ -49,6 +62,7 @@ NOTES={
 <h1 class="boaty-title">舟汐体</h1>
 <p class="boaty-text">一叶舟，千里月。</p>
 <p class="boaty-text boaty-sail">boatylab</p>
+<p class="boaty-text" lang="ja" style="writing-mode: vertical-rl">海辺の喫茶店</p>
 
 也可以指定 font-family: "Boaty Tide", sans-serif 和 300、400、500、600 或 700 字重。''',
     'Grade':'''舟汐体  Boaty Tide  ·  GRAD
@@ -65,19 +79,21 @@ NOTES={
 }
 
 def pack(kind,files):
-    files['OFL.txt']=(ROOT/'OFL.txt').read_bytes()
+    for license_path in ('OFL.txt', 'Unicode-LICENSE.txt'):
+        files[license_path]=(ROOT/license_path).read_bytes()
     files['使用说明.txt']=(NOTES[kind].replace('Boaty Tide','Boaty Tide  '+VERSION,1)+NOTICE).encode('utf-8-sig')
     name='BoatyTide-'+kind
     target=DEST/(name+'.zip')
     with ZipFile(target,'w') as z:
         for path,body in sorted(files.items()):
             entry=ZipInfo(name+'/'+path,date_time=(2026,1,1,0,0,0));entry.external_attr=0o100644 << 16
+            entry.create_system=3
             compress=ZIP_STORED if path.endswith(('.png','.webp','.woff2')) else ZIP_DEFLATED
             z.writestr(entry,body,compress_type=compress,compresslevel=7)
     with ZipFile(target) as z:
         assert len(z.infolist())==len(files)
         for path,body in files.items():assert z.read(name+'/'+path)==body,path
-    assert target.stat().st_size<50*1024**2
+    assert 0<target.stat().st_size<100*1024**2
     print(target.name,len(files),target.stat().st_size,flush=True)
 
 def offline(release_links):
@@ -115,6 +131,10 @@ def main(release_links=False):
     for kind,paths in FONTS.items():
         pack(kind,{path:(ROOT/'fonts'/path).read_bytes() for path in paths})
     offline(release_links)
+    if VERSION=='3.002':
+        plates=ROOT/'releases'/('v'+VERSION)
+        images={f'{i:02d}-{name}.png':(plates/(name+'.png')).read_bytes() for i,name in enumerate(PLATES,1)}
+        pack('Update', {**images, f'BoatyTide-{VERSION}.pdf': (plates.parent/f'v{VERSION}.pdf').read_bytes()})
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

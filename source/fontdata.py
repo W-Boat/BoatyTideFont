@@ -22,7 +22,8 @@ def read_version():
 
 
 def is_han(cp):
-    return 0x4E00 <= cp <= 0x9FFF or 0x3400 <= cp <= 0x4DBF or 0x20000 <= cp <= 0x323AF
+    return (0x4E00 <= cp <= 0x9FFF or 0x3400 <= cp <= 0x4DBF or 0xF900 <= cp <= 0xFAFF
+            or 0x20000 <= cp <= 0x323AF)
 
 
 def set_metadata(font, version, stem, *, variable=False):
@@ -30,15 +31,17 @@ def set_metadata(font, version, stem, *, variable=False):
     # decimal places in the textual version and unique identifier.
     font['head'].fontRevision = float(version)
     if variable:
-        description = ('Boaty Tide. Variable optical grade for horizontal composition. '
-                       'Same advances as Regular. GRAD -30 to +30.')
+        description = ('Boaty Tide. Optical grade for Chinese and Japanese. '
+                       'Same advances as Regular. GRAD -30 to +30. Japanese forms via JAN.')
     else:
         display = version[:-2] if version.endswith('00') else version
         description = (f'Boaty Tide {display}. Simplified Chinese with all 8105 standard characters, '
-                       'Latin, Greek, Cyrillic, kana, Bopomofo, digits and symbols. '
-                       'Sail at U+E000 and in boatylab (ss01). Based on Noto Sans CJK SC 2.004.')
+                       'Japanese (JAN, IVS, vertical forms), Latin, Greek, Cyrillic, Bopomofo and symbols. '
+                       'Sail at U+E000 and in boatylab (ss01). Based on Noto Sans CJK SC and JP 2.004.')
     names = font['name']
+    copyright_text = (ROOT / 'OFL.txt').read_text('utf-8').split('This Font Software')[0].strip()
     for index, text in {
+        0: copyright_text,
         3: f'{version};BTYL;{stem}', 5: f'Version {version}', 6: stem, 10: description,
         13: (ROOT / 'OFL.txt').read_text('utf-8'),
     }.items():

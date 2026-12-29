@@ -2,7 +2,7 @@
   'use strict';
 
   const $ = selector => document.querySelector(selector);
-  const {blocks, properties, standard, extras} = window.BoatyTideCatalog;
+  const {blocks, properties, standard, extras, gids = [], rules = {}} = window.BoatyTideCatalog;
   const styles = [[300, '细体'], [400, '常规'], [500, '中等'], [600, '半粗'], [700, '粗体']];
   const number = n => n.toLocaleString('en-US');
   const code = char => 'U+' + char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
@@ -14,6 +14,8 @@
   const all = Array.from(blockFor.keys());
   const han = all.filter(char => blocks[blockFor.get(char)].han);
   const extensions = han.filter(char => blocks[blockFor.get(char)].han === 'extension');
+  const compatibility = all.filter(char => /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u.test(char));
+  const letters = blocks.filter(group => group.han === 'extension').map(group => group.label.slice(-1));
   const normative = new Set(standard);
   const byText = text => Array.from(new Set(text)).filter(char => blockFor.has(char));
 
@@ -27,14 +29,84 @@
     ['sail', ['\uE000']], ['extras', extras]
   ]);
 
+  const labels = {locl: '日文字形', uvs: '变体序列', vert: '竖排字形', ccmp: '组合字形'};
+  const byGid = new Map(gids.map((gid, i) => [gid, all[i]]));
+  const gidFor = new Map(gids.map((gid, i) => [all[i], gid]));
+  for (const row of extras) byGid.set(row.gid, row);
+  // The same GID can have several spellings. Preserve the input (including
+  // selectors), while taking the advance from the actual target glyph.
+  const related = new Map(), sequences = new Map();
+  function relate(base, item) {
+    if (!related.has(base)) related.set(base, []);
+    related.get(base).push(item);
+  }
+  for (const [kind, label] of Object.entries(labels)) {
+    const rows = Object.entries(rules[kind] || {}).map(([text, gid]) => {
+      const item = {gid, kind, label, text};
+      relate(String.fromCodePoint(text.codePointAt(0)), item);
+      if (kind === 'uvs' || kind === 'ccmp') sequences.set(text, item);
+      return item;
+    });
+    if (rows.length) groups.set(kind, rows);
+  }
+  for (const [base, gid] of Object.entries(rules.legacy || {})) relate(base, byGid.get(gid));
+
+  // Compose only the kana pairs that already have a code point. Normalizing
+  // the entire query would silently replace many compatibility ideographs.
+  function inputChars(text) {
+    const kana = text.replace(/[\u3040-\u30ff][\u3099\u309a]/gu, pair => {
+      const composed = pair.normalize('NFC');
+      return blockFor.has(composed) ? composed : pair;
+    });
+    return [...kana];
+  }
+
+  function byInput(chars, includeForms, tag) {
+    const matches = new Set();
+    for (let i = 0; i < chars.length; i++) {
+      const char = chars[i], next = chars[i + 1];
+      if (includeForms && /\s/u.test(char)) continue;
+      const item = next && sequences.get(char + next);
+      const selector = next && /\p{Variation_Selector}/u.test(next);
+      if (tag) {
+        const text = item || selector ? char + next : char;
+        for (const row of related.get(char) || []) {
+          if (row.kind === tag && row.text.startsWith(text)) matches.add(row);
+        }
+        if (item || selector) i++;
+        continue;
+      }
+      if (item) {
+        matches.add(item);
+        i++;
+      } else if (selector) {
+        i++; // An unsupported sequence must not look like a supported base.
+      } else if (blockFor.has(char)) {
+        matches.add(char);
+        if (includeForms && chars.length === 1) {
+          for (const form of related.get(char) || []) matches.add(form);
+        }
+      }
+    }
+    return [...matches];
+  }
+
   function find(value) {
     if (!value) return all;
     const raw = value.trim();
+    const gid = raw.match(/^gid\s*:?\s*(\d+)$/i);
+    if (gid) return byGid.has(+gid[1]) ? [byGid.get(+gid[1])] : [];
+    const feature = raw.match(/^(ja|locl|vert|ccmp|uvs):\s*(.*)$/i);
+    if (feature) {
+      const tag = feature[1].toLowerCase().replace(/^ja$/, 'locl');
+      return feature[2] ? byInput(inputChars(feature[2]), false, tag) : groups.get(tag) || [];
+    }
     if (/^name:/i.test(raw)) {
       const query = raw.slice(5).trim().toUpperCase();
-      return all.filter(char => unicodeName(char).includes(query));
+      return all.filter(char => unicodeName(char).includes(query))
+        .concat(extras.filter(row => row.label.toUpperCase().includes(query)));
     }
-    if (!/^(?:U\+|0x)/i.test(raw)) return byText(raw ? raw.replace(/\s/gu, '') : value);
+    if (!/^(?:U\+|0x)/i.test(raw)) return byInput(inputChars(raw || value), !!raw);
 
     const range = raw.match(/^(?:U\+|0x)([\da-f]{1,6})\s*(?:[-~–—～]|\.\.)\s*(?:U\+|0x)?([\da-f]{1,6})$/i);
     if (range) {
@@ -46,7 +118,7 @@
     const parts = raw.split(/[\s,，]+/);
     if (!parts.every(part => /^(?:U\+|0x)[\da-f]{1,6}$/i.test(part))) return [];
     const codes = parts.map(part => parseInt(part.slice(2), 16));
-    return codes.some(cp => cp > 0x10ffff) ? [] : byText(codes.map(cp => String.fromCodePoint(cp)));
+    return codes.some(cp => cp > 0x10ffff) ? [] : byInput(codes.map(cp => String.fromCodePoint(cp)), false);
   }
 
   const search = $('#search'), menu = $('#blocks'), grid = $('#cells'), page = $('#page');
@@ -64,23 +136,29 @@
     }
     menu.append(section);
   }
+  if (compatibility.length) groups.set('compatibility', compatibility);
   addOptions('字表与字样', [
-    ['signature', '舟汐字样'], ['all', '全部码位'], ['han', '全部汉字'], ['standard', '通用规范汉字表'],
-    ['extensions', '汉字扩展 A–E'], ['latin', '英文字母与数字'], ['marks', '标点选集'],
+    ['signature', '舟汐字样'], ['all', '全部码位'], ['han', '统一汉字'], ['standard', '通用规范汉字表'],
+    ['extensions', `汉字扩展 ${letters[0]}–${letters.at(-1)}`],
+    ...(compatibility.length ? [['compatibility', '全部兼容汉字']] : []),
+    ['latin', '英文字母与数字'], ['marks', '标点选集'],
     ['symbols', '符号选集'], ['scripts', '多语种选集'], ['sail', '帆船 U+E000'], ['search', '按输入查找']
   ]);
+  addOptions('字形与序列', [...Object.entries(labels).filter(([key]) => groups.has(key)), ['extras', '未编码字形']]);
   addOptions('Unicode 区段', blocks.map(({label, chars}, i) => {
     groups.set(String(i), [...chars]);
     return [String(i), label];
   }));
-  addOptions('其他', [['extras', '未编码字形']]);
   const reflectMenu = window.tideSelect(menu);
   const range = $('#faceRange');
 
   function describe(item, index = face) {
     if (typeof item !== 'string') {
-      return {title: `GID ${item.gid}`, caption: `${item.label} · 无独立码位`,
-        width: item.widths[index], path: item.paths[index]};
+      const target = byGid.get(item.gid);
+      const width = typeof target === 'string' ? describe(target, index).width : target.widths[index];
+      const codes = item.text ? [...item.text].map(code).join(' ') : '';
+      return {title: `GID ${item.gid}`, caption: [item.label, codes].filter(Boolean).join(' · '),
+        width, path: target.paths?.[index], kind: item.kind, char: item.text};
     }
     const [name, widths = 1000, kind, paths] = properties[item.codePointAt(0)] || [];
     const width = Array.isArray(widths) ? widths[index] : widths;
@@ -90,7 +168,15 @@
     if (kind === 'space') parts.push('空白字符');
     if (kind === 'soft') parts.push('仅在断行时显示');
     if (kind === 'mark' && !width) parts.push('虚圈为定位参考');
+    if (gidFor.has(item)) parts.push('GID ' + gidFor.get(item));
     return {title: code(item), caption: parts.join(' · '), width, path: paths?.[index], kind, char: item};
+  }
+
+  function renderText(node, info) {
+    node.classList.add('glyph');
+    if (info.kind === 'locl') node.setAttribute('lang', 'ja');
+    if (info.kind === 'vert') node.classList.add('vertical');
+    node.textContent = info.char;
   }
 
   function svg(tag, attrs) {
@@ -119,7 +205,7 @@
     } else if (info.kind !== 'space') {
       const text = svg('text', {x: 500, y: 765, class: 'glyph', fill: 'currentColor', 'font-size': 1000,
         'font-family': 'Tide', 'font-weight': styles[index][0], 'text-anchor': 'middle'});
-      text.textContent = info.char;
+      renderText(text, info);
       canvas.append(text);
     }
     return canvas;
@@ -179,7 +265,7 @@
       node.title = `切换为${label} ${wt}`;
       node.setAttribute('aria-label',node.title);
       const preview = describe(items[position], i);
-      if(preview.char && window.tideOutlines?.[preview.char]) preview.path=window.tideOutlines[preview.char][i];
+      if(!preview.kind && window.tideOutlines?.[preview.char]) preview.path=window.tideOutlines[preview.char][i];
       const thumb = drawing(preview,i,false);
       const caption = document.createElement('span');caption.textContent=wt;
       node.append(thumb,caption);
@@ -215,8 +301,8 @@
       } else if (info.path) {
         button.append(drawing(info, face, false));
       } else {
-        button.className = info.width > 1100 ? 'glyph wide' : 'glyph';
-        button.textContent = info.char;
+        if (info.width > 1100) button.classList.add('wide');
+        renderText(button, info);
       }
       button.onclick = () => select(i);
       cells.append(button);
@@ -225,7 +311,8 @@
     grid.replaceChildren(cells);
     grid.hidden = !items.length;
     $('#empty').hidden = !!items.length;
-    $('#count').textContent = number(items.length) + (items === extras ? ' 个未编码字形' : ' 个码位');
+    const unit = items === extras ? ' 个未编码字形' : items.some(item => typeof item !== 'string') ? ' 项' : ' 个码位';
+    $('#count').textContent = number(items.length) + unit;
     const pages = Math.ceil(items.length / pageSize);
     page.value = pages ? pageIndex() + 1 : 0;
     page.disabled = pages < 2;
@@ -290,7 +377,15 @@
   range.oninput=()=>setFace(+range.value/100-3);
   showFace();
 
-  for (const button of $('#links').children) button.onclick = () => pick(button.dataset.quick);
+  for (const button of $('#links').children) {
+    if (!groups.has(button.dataset.quick)) {
+      const japanese = button.dataset.quick === 'locl';
+      button.dataset.quick = japanese ? 'scripts' : 'sail';
+      button.textContent = japanese ? '多语种' : '帆船';
+    }
+    button.onclick = () => pick(button.dataset.quick);
+  }
+  for (const tip of document.querySelectorAll('.forms-tip')) tip.hidden = !groups.has('uvs');
   menu.onchange = () => {
     pick(menu.value);
     if (menu.value === 'search') search.focus();

@@ -26,6 +26,7 @@ def badges():
     with TTFont(ROOT/'fonts/ttf/BoatyTide-Regular.ttf') as font:
         assert font['name'].getDebugName(13).strip() == license_text.strip()
         version = re.fullmatch(r'Version ([0-9]+\.[0-9]{3})', font['name'].getDebugName(5))[1]
+        assert version == (ROOT/'VERSION').read_text(encoding='utf8').strip()
         count = sum(block(cp).startswith('CJK Unified Ideographs') for cp in font.getBestCmap())
     output = ROOT/'tools/site/badges'
     output.mkdir(exist_ok=True)
@@ -50,7 +51,17 @@ def plates():
           .lineup{margin:0;width:100%}.lineup a:first-child{border-top:0}.lineup a:last-child{border-bottom:0}
           .lineup a{padding:1.65vw 3.3vw;grid-template-columns:7% 19% 48% 26%}
           .lineup a span{font-size:1.54vw}.lineup b{font-size:4.76vw}.lineup em{font-size:3.8vw}''')
-        page.evaluate('document.fonts.ready');page.evaluate('Promise.all(Array.from(document.images,i=>i.decode()))')
+        page.evaluate('''async () => {
+          await Promise.all(Array.from(document.images,i=>i.decode()));
+          const rows=document.querySelectorAll('.lineup a');
+          if(rows.length!==5)throw Error('Incomplete weight lineup');
+          for(const row of rows){
+            const fonts=await document.fonts.load(`${row.dataset.face} 48px "Tide Lines"`,row.querySelector('b').textContent);
+            if(fonts.length!==1 || fonts[0].weight!==row.dataset.face)throw Error(`Missing subset: ${row.dataset.face}`);
+          }
+          await document.fonts.ready;
+          for(const font of document.fonts)if(font.status==='error')throw Error(`Failed to load ${font.family} ${font.weight}`);
+        }''')
         page.locator('.opening').screenshot(path=ASSETS/'cover.png')
         page.locator('.lineup').screenshot(path=ASSETS/'weights.png')
         browser.close()

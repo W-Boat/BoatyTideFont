@@ -20,8 +20,7 @@ if grep -Fqx "$TAG" <<< "$drafts"; then
   exit 1
 fi
 
-# This artifact comes from this same run. Import only tracked public data files,
-# with one exception for the first installation of the checksum manifest.
+# Only tracked public data and the explicitly listed new release files are allowed.
 incoming=$RUNNER_TEMP/boaty-dist
 if [[ -n $(find "$incoming" -type l -print -quit) ]]; then exit 1; fi
 while IFS= read -r -d '' path; do
@@ -33,12 +32,21 @@ while IFS= read -r -d '' path; do
     manual/book-*.woff2|specimens/*.pdf|specimens/*.svg|specimens/*.docx|tools/site/buttons/*.svg|tools/site/badges/*.svg) ;;
     *) echo "Unexpected build output $rel" >&2; exit 1 ;;
   esac
-  if [[ $rel != downloads/SHA256SUMS.txt ]]; then git ls-files --error-unmatch -- "$rel" >/dev/null; fi
+  if [[ $rel != downloads/SHA256SUMS.txt && ! ( $TAG == v3.002 && $rel == downloads/BoatyTide-Update.zip ) ]]; then
+    git ls-files --error-unmatch -- "$rel" >/dev/null
+  fi
   cp -- "$path" "$rel"
   git add -- "$rel"
 done < <(find "$incoming" -type f -print0)
 
-assets=(downloads/BoatyTide-{TTF,Web,Grade,Offline}.zip specimens/Atlas.pdf specimens/Ferry.docx downloads/SHA256SUMS.txt)
+assets=(downloads/BoatyTide-{TTF,Web,Grade,Offline}.zip)
+if [[ $TAG == v3.002 ]]; then
+  sha256sum --strict -c "releases/$TAG.sha256"
+  assets+=(downloads/BoatyTide-Update.zip)
+fi
+assets+=(specimens/Atlas.pdf specimens/Ferry.docx downloads/SHA256SUMS.txt)
+for path in "${assets[@]}"; do [[ -s "$incoming/$path" ]]; done
+[[ $(wc -l < downloads/SHA256SUMS.txt) -eq $((${#assets[@]} - 1)) ]]
 verify=$RUNNER_TEMP/boaty-verify
 mkdir -p "$verify"
 cp -- "${assets[@]}" "$verify/"

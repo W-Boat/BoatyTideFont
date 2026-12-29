@@ -17,7 +17,7 @@ from playwright.sync_api import sync_playwright
 
 SOURCE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SOURCE.parent))
-from catalog.metrics import ROOT, STYLES, VERSION, repertoire
+from catalog.metrics import ROOT, STYLES, VERSION, compatibility_count, repertoire
 
 SITE = ROOT / 'manual'
 
@@ -89,16 +89,17 @@ def statistics(regular, grade):
     if not 0 < moving < glyphs or (VERSION == '3.000' and (moving, fixed) != (21495, 1857)):
         raise ValueError('Unexpected grade counts')
     chars = ''.join(extensions.values())
-    counts = dict(CODES=len(regular.getBestCmap()), GLYPHS=glyphs, HAN=han,
+    counts = dict(CODES=len(regular.getBestCmap()), GLYPHS=glyphs, HAN=han, COMPAT=compatibility_count(regular),
                   MOVING=moving, FIXED=fixed, EXTENSIONS=len(chars),
                   SUPPLEMENTARY=sum(ord(c) > 0xffff for c in chars))
-    return {key: f'{value:,}' for key, value in counts.items()}, extensions
+    return {key: f'{value:,}' for key, value in counts.items()} | {'VERSION': VERSION}, extensions
 
 
 def context(fonts, grade):
     cm = fonts[400].getBestCmap()
     data, extensions = statistics(fonts[400], grade)
-    data.update(WAVE=sea('cover'), BLUE=sea('leaf'), NIGHT=sea('back'), GRADES=grade_samples(grade))
+    data.update(WAVE=sea('cover'), BLUE=sea('leaf'), NIGHT=sea('back'), GRADES=grade_samples(grade),
+                RANGE=f'{next(iter(extensions))} 至 {next(reversed(extensions))}')
     for weight, font in fonts.items():
         if font.getBestCmap() != cm:
             raise ValueError(f'Mismatched cmap at {weight}')
@@ -192,7 +193,7 @@ def subsets(fonts, text):
 
 
 def main():
-    from check import verify
+    from check import check_local_forms, verify
 
     with ExitStack() as stack:
         def open_font(name):
@@ -208,6 +209,7 @@ def main():
             image = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
         reader = (SOURCE / 'reader.html').read_text('utf-8').replace('<!-- PAGES -->', result['html'])
         output = dict(subsets(fonts, result['text']))
+        check_local_forms(output['book-400.woff2'])
         output['BoatyTide.pdf'] = pdf
         output['index.html'] = reader.encode('utf-8')
         for name, blob in output.items():

@@ -12,8 +12,11 @@ from fontTools.pens.areaPen import AreaPen
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT/'source'))
+sys.path[:0] = [str(ROOT/'source'), str(ROOT/'tools')]
 from geometry import safe
+from locale302 import data, variants
+from catalog.build import substitutions
+from catalog.metrics import repertoire
 
 VERSION = (ROOT / 'VERSION').read_text('ascii').strip()
 STYLES = ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold']
@@ -26,10 +29,11 @@ GB2312 = {ord(ch) for a in range(0xB0, 0xF8) for b in range(0xA1, 0xFF)
 def test_shaping(path, grade):
     font = hb.Font(hb.Face(path.read_bytes()))
 
-    def shape(text, **features):
+    def shape(text, language='zh-Hans', direction='ltr', **features):
         buf = hb.Buffer()
         buf.add_str(text)
         buf.guess_segment_properties()
+        buf.language, buf.direction = language, direction
         hb.shape(font, buf, features)
         result = [(g.codepoint, p.x_advance, p.x_offset, p.y_offset)
                   for g, p in zip(buf.glyph_infos, buf.glyph_positions)]
@@ -43,6 +47,11 @@ def test_shaping(path, grade):
     assert shape('ǘ') == shape('u\u0308\u0301')
     assert shape('boatylab', ss01=True) == shape('bo\ue000tylab')
     assert shape('boatylabs', ss01=True) == shape('boatylabs')
+    assert shape('海') != shape('海', language='ja')
+    assert shape('海') == shape('海', language='und')
+    assert shape('葛\U000e0100') != shape('葛\U000e0101')
+    assert shape('ー')[0][0] != shape('ー', language='ja', direction='ttb')[0][0]
+    assert len(shape('ㇷ\u309a', language='ja')) == 1
     sample = shape(''.join(map(chr, NEW)))
     assert len({row[0] for row in sample}) == 16 and all(row[1] == 1000 for row in sample)
     if grade:
@@ -72,11 +81,20 @@ def check_pair(path, style):
         assert all(cp in mapping for cp in range(0x4E00, 0xA000))
         assert desktop.getGlyphOrder() == browser.getGlyphOrder() == unpacked.getGlyphOrder()
         assert desktop['hmtx'].metrics == browser['hmtx'].metrics == unpacked['hmtx'].metrics
+        assert desktop['vmtx'].metrics == browser['vmtx'].metrics == unpacked['vmtx'].metrics
+        repertoire(desktop)
+        rules = substitutions(desktop)
+        assert rules == substitutions(browser) == substitutions(unpacked)
+        targets = {gid for group in rules.values() for gid in group.values()}
+        unencoded = set(desktop.getGlyphOrder()) - set(mapping.values())
+        assert unencoded == set(data()['uncoded'])
+        assert {desktop.getGlyphID(n) for n in unencoded} - targets == {0}, stem
         for font in (desktop, browser):
             assert font['name'].getDebugName(3) == VERSION + ';BTYL;' + stem
             assert font['name'].getDebugName(5) == 'Version ' + VERSION
             functions = {r.FeatureTag for k in ('GSUB', 'GPOS') for r in font[k].table.FeatureList.FeatureRecord}
-            assert {'calt', 'ccmp', 'locl', 'ss01', 'kern', 'mark', 'mkmk'} <= functions
+            assert {'calt', 'ccmp', 'locl', 'ss01', 'kern', 'mark', 'mkmk', 'vert', 'vrt2'} <= functions
+            assert [t.uvsDict for t in font['cmap'].tables if t.format == 14] == [variants()]
         if grade:
             axes = desktop['fvar'].axes
             assert [(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in axes] == [('GRAD', -30, 0, 30)]
@@ -118,7 +136,7 @@ def main():
     assert grade == weights[1]
     for cp, amounts in zip(NEW, zip(*weights), strict=True):
         assert all(a < b for a, b in zip(amounts, amounts[1:])), (hex(cp), amounts)
-    print('Checked five weights, sixteen additions, OpenType shaping and width invariance on GRAD.')
+    print('Checked five weights, format equivalence, substitutions, variation sequences and GRAD advances.')
 
 
 if __name__ == '__main__':

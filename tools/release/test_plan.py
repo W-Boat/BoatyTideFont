@@ -6,6 +6,7 @@ from plan import MAIN, PROJECT, decide, version_number
 
 class ReleasePlan(unittest.TestCase):
     def test_new_version(self):
+        self.assertTrue(decide('push', MAIN, PROJECT, '3.002', '3.001'))
         self.assertTrue(decide('push', MAIN, PROJECT, '3.001', '3.000'))
         self.assertTrue(decide('push', MAIN, PROJECT, '3.010', '3.009'))
         self.assertTrue(decide('push', MAIN, PROJECT, '4.000', '3.999'))
@@ -18,6 +19,10 @@ class ReleasePlan(unittest.TestCase):
         self.assertFalse(decide('push', MAIN, PROJECT, '3.002'))
 
     def test_explicit_retry(self):
+        branch = 'refs/heads/release/3.002'
+        self.assertFalse(decide('workflow_dispatch', branch, PROJECT, '3.002'))
+        with self.assertRaises(ValueError):
+            decide('workflow_dispatch', branch, PROJECT, '3.002', requested='v3.002')
         self.assertFalse(decide('workflow_dispatch', MAIN, PROJECT, '3.001'))
         self.assertTrue(decide('workflow_dispatch', MAIN, PROJECT, '3.001', requested='v3.001'))
         with self.assertRaises(ValueError):
