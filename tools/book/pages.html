@@ -1,75 +1,88 @@
 <section class="page" id="cover" data-title="封面">
 <div class="wave-area bleed">@@WAVE@@</div>
-<h1 class="abs">舟汐体</h1><div class="abs light roman">Boaty Tide</div><div class="abs label">字体设计手册</div>
+<h1 class="abs">舟汐体</h1><div class="abs light roman" lang="en">Boaty Tide</div>
+<div class="abs label">字体设计手册</div><div class="abs credit" lang="en">boatylab</div>
 <div class="abs sail heavy" aria-hidden="true">&#xe000;</div>
 </section>
 <section class="page" id="contents" data-title="目录">
-<h2 class="abs contents-title">目录</h2><p class="abs contents-intro">舟汐体是一款笔端微圆的开源中文黑体。<br>从「舟」的两横，到船票上的一串数字，<br>这本手册写的是笔画之间的距离。</p>
-<div class="counts"><div><b>@@CODES@@</b><span>每档码位</span></div><div><b>@@GLYPHS@@</b><span>每档字形</span></div><div><b>5</b><span>静态字重</span></div></div>
-<nav class="toc"></nav></section>
+<div class="preface"><h2 class="contents-title">目录</h2>
+<p>这是一款为我个人的创作而设计的字体。</p>
+<p>我希望它拥有像潮汐一般的呼吸感，像涟漪一样的灵动感，以及像小舟一样的俏皮感。</p>
+<p class="byline">boatylab</p>
+<div class="counts"><div><b>@@CODES@@</b><span>每档码位</span></div><div><b>@@GLYPHS@@</b><span>每档字形</span></div></div></div>
+<nav class="toc" aria-label="目录">
+<div data-start="weight"><h3>汉字与字重</h3></div>
+<div data-start="arcs"><h3>西文与标点</h3></div>
+<div data-start="scripts"><h3>字形与收字</h3></div>
+<div data-start="boarding"><h3>排印与应用</h3></div>
+</nav></section>
 <section class="page" id="weight" data-title="五档字重">
-<h2 class="main-title">同一句话，五种轻重</h2><p class="deck">五行字号相同。汉字各占一方，看看字母和数字的行尾落在哪里。</p>
+<h2 class="main-title">一班船，五档字重</h2><p class="deck">从细体排到粗体，汉字还是一字一格。英文和数字略有伸展，行尾也就往右挪了一点。</p>
 <div class="weights"></div>
 </section>
 <section class="page mist" id="skeleton" data-title="舟与汐">
-<h2 class="main-title">舟与汐</h2><p class="deck">两个字都用 700 粗体，字框宽高各为 1,000 单位。</p><div class="drawing">
+<h2 class="main-title">舟与汐</h2><p class="deck">舟汐体基于思源黑体改造。汉字保留了黑体的骨架，笔端微圆，笔画之间留出舒展的空白。</p><div class="drawing">
 <figure><svg viewBox="0 0 1000 1000"><use href="#hanframe"/><g transform="translate(0 880) scale(1 -1)"><path d="@@PATH821F@@" fill="#091c42"/></g></svg><figcaption></figcaption></figure>
 <figure><svg viewBox="0 0 1000 1000"><use href="#hanframe"/><g transform="translate(0 880) scale(1 -1)"><path d="@@PATH6C50@@" fill="#091c42"/><path d="M92 798L346 656M40 532L290 395" class="dimensions"/><circle class="point" cx="95" cy="795" r="10"/><circle class="point" cx="44" cy="530" r="10"/></g></svg><figcaption></figcaption></figure>
-<div class="labels"><p><b>一横定宽</b>舟身中间的一横向两侧伸展，<em id="sides"></em>，给邻字留出空隙。</p><p><b>点与提</b>三点水的前两点向右下落，末笔向右上提，和右边「夕」的长撇相对。</p></div></div>
+<div class="labels"><p><b>字与字之间</b>「舟」的中横向两边伸，笔端收圆。<em id="sides"></em>，和旁边的字隔开一点。</p><p><b>一字之内</b>两点向右下落，末笔轻轻往上一提，和「夕」的长撇之间还留着空隙。</p><small>700 粗体　字框 1,000 单位</small></div></div>
 <svg width="0" height="0" class="abs"><defs><g id="hanframe"><rect x="1" y="1" width="998" height="998" fill="#f8f6ef" stroke="#93abb2" stroke-width="2"/><path d="M500 0V1000M0 500H1000M0 0L1000 1000M1000 0L0 1000" class="sketch"/><path d="M0 880H1000" class="axis"/></g></defs></svg>
 </section>
 <section class="page" id="counters" data-title="五档内白实测">
-<h2 class="main-title">舟字的内白</h2>
-<p class="deck">从字框左侧向右数 620 单位，沿红线量出上下两横之间的距离。局部图放大了同一处。</p>
+<h2 class="main-title">两横之间，留多少白？</h2>
+<p class="deck">笔画加粗，两横之间的空白就窄了。红线在字框左起 620 单位处，下排放大了同一处。</p>
 <div class="counter-strip"></div>
 </section>
 <section class="page night" id="water" data-title="三点水与右半边">
-<h2 class="main-title">三点水与右半边</h2>
-<p class="deck">三个字都用 700 粗体。横着看第二点的位置，再看末笔向上提的角度。</p>
-<div class="water">
-<article><strong>汐</strong><h3>潮汐</h3><p>「夕」的长撇向左下方伸，三点水的末笔向右上方挑。</p></article>
-<article><strong>海</strong><h3>海面</h3><p>沿着「每」的长横往左看，横头落在第二点和提之间。</p></article>
-<article><strong>潮</strong><h3>涨潮</h3><p>右边的「朝」分成两列。对照「汐」，看三点水的宽窄。</p></article>
-</div>
+<h2 class="main-title">同是三点水，<em>这一提有多长？</em></h2>
+<div class="water">@@WATER@@</div>
+<p class="abs water-note">从「汐」到「漪」，右边的笔画多了，左边这一提就收短些。<br>把字放回一行里读，疏密不同的字也能挨得自然。</p>
+<p class="abs water-key">700 粗体　字框 1,000 单位<br>橙线量的是这一提的水平跨度。</p>
 </section>
 <section class="page" id="han" data-title="汉字的疏密">
-<h2 class="main-title">笔画密了，白也要留住</h2><div class="hanrows"></div>
-<div class="dense"><strong>龘　靐　麠</strong><p>看「靐」下方两个「田」里的白格。横画加厚后，<br>相邻的笔画仍要分得开。</p></div>
+<h2 class="main-title">从疏到密</h2><div class="hanrows"></div>
+<div class="dense"><strong>龘　靐　麠</strong><p>给一段话选字重时，挑几个笔画多的字，缩到读者手里的大小。<br>横画之间还能看清一条条空隙吗？</p></div>
 </section>
-<section class="page mist" id="complex" data-title="粗体里的复杂字">
-<h2 class="main-title">横画挨得近，怎么读清楚</h2>
-<p class="deck">单字用 700 粗体，词语用 400 常规。留意横画之间露出的底色。</p>
+<section class="page mist" id="complex" data-title="混排与字号">
+<h2 class="main-title">一张放映单的字号</h2>
+<p class="deck">隔着沙滩，先看见「海边放映」。走近些，再读清场次和那几行小字。</p>
 <div class="complex">
-<article><strong>晨器</strong><h3>清晨　仪器</h3><p>从「晨」上方的「日」看到「器」的四个「口」，比较横竖围出的白格。</p></article>
-<article><strong>警赢</strong><h3>警报　输赢</h3><p>「警」的下半部是「言」。对照「赢」中间的「口」，看短横之间的空隙。</p></article>
-<article><strong>雾馨</strong><h3>海雾　温馨</h3><p>字号缩小时，留意「雾」上方的四点和「馨」下方的「日」。</p></article>
-</div>
+<article><small>700 粗体　4 倍</small><strong>海边放映</strong></article>
+<article><small>300 细体　2 倍</small><span lang="en">Cinema by the Sea</span></article>
+<article><small>500 中等　1.5 倍</small><h3>白沙岛南岸　<em>8 月 16 日</em>　20:00</h3></article>
+<article><small>400 常规　正文</small><p>黄昏时，银幕先映出几只海鸥的影子。等最后一只飞走，海面暗了下来，银幕上亮起了一盏灯。</p></article>
+</div><p class="abs scale-note">两行标题靠近些。正文的行距放宽，行高取字号的 1.75 倍，换行时就容易找到下一行的开头。</p>
 </section>
-<section class="page" id="grade" data-title="墨色轴 GRAD">
-<h2 class="main-title">墨色轴 GRAD</h2>
-<p class="deck">同一行字，调淡或加深笔画，字宽保持不变。轴值为 0 时，轮廓与常规 400 相同。</p>
+<section class="page night" id="grade" data-title="墨色轴 GRAD">
+<h2 class="main-title">行尾不动，墨色有深浅</h2>
+<p class="deck">深底上的白字有时显得稍粗。试着把墨色轴 GRAD 从 0 往左调一点，笔画变轻，行尾仍然对齐。</p>
 <div class="grades">@@GRADES@@</div>
-<p class="abs details">从 −30 到 +30，墨色逐渐加深。@@MOVING@@ 个字形随轴值变化，另有 @@FIXED@@ 个保留常规轮廓，<br>包括部分笔画密集的汉字、标点和附标。建议将墨色字体与静态常规分开加载。</p>
+<p class="abs details">0 对应 400 常规。从 −30 到 +30，@@MOVING@@ 个字形随轴值变化，另有 @@FIXED@@ 个保留常规轮廓，<br>包括部分笔画密集的汉字、标点和附标。</p>
 </section>
 <section class="page" id="arcs" data-title="弧口与中横">
-<h2 class="main-title">弧线与中横</h2><p class="deck">三个字母都用 700 粗体。虚线标出基线和小写字母的高度，红线标出笔画的厚度。</p><div class="plate">
-<figure><svg viewBox="-35 -50 725 704"><g transform="translate(0 570) scale(1 -1)"><path class="guide" d="M-34 544H680M-34 0H680"/><path fill="#091c42" d="@@PATH006F@@"/><path class="dimensions"/></g></svg><figcaption><strong></strong>沿中线量出 o 的左弧厚度。上下弧稍薄，外缘略高于虚线。</figcaption></figure>
-<figure><svg viewBox="-35 -50 725 704"><g transform="translate(0 570) scale(1 -1)"><path class="guide" d="M-34 544H680M-34 0H680"/><path fill="#091c42" d="@@PATH0063@@"/><path class="dimensions"/></g></svg><figcaption><strong></strong><em id="delta"></em>开口两端斜切，转角略圆。</figcaption></figure>
-<figure><svg viewBox="-35 -50 725 704"><g transform="translate(0 570) scale(1 -1)"><path class="guide" d="M-34 544H680M-34 0H680"/><path fill="#091c42" d="@@PATH0065@@"/><path class="dimensions"/></g></svg><figcaption><strong></strong>e 的中横薄一些，给上方的内白留出更多空间。</figcaption></figure></div>
+<h2 class="main-title">圆弧与中横的厚薄</h2><p class="deck">这里用 700 粗体。中横比圆弧薄一些，上下就多了一点空白。虚线标出小写字高与基线。</p><div class="plate">
+<figure><svg viewBox="-35 -50 725 704" role="img" aria-label="o"><g transform="translate(0 570) scale(1 -1)"><path class="guide" d="M-34 544H680M-34 0H680"/><path fill="#091c42" d="@@PATH006F@@"/><path class="dimensions"/></g></svg><figcaption><strong></strong>闭合圆弧的左侧</figcaption></figure>
+<figure><svg viewBox="-35 -50 725 704" role="img" aria-label="c"><g transform="translate(0 570) scale(1 -1)"><path class="guide" d="M-34 544H680M-34 0H680"/><path fill="#091c42" d="@@PATH0063@@"/><path class="dimensions"/></g></svg><figcaption><strong></strong>开口圆弧的左侧<em id="delta"></em></figcaption></figure>
+<figure><svg viewBox="-35 -50 725 704" role="img" aria-label="e"><g transform="translate(0 570) scale(1 -1)"><path class="guide" d="M-34 544H680M-34 0H680"/><path fill="#091c42" d="@@PATH0065@@"/><path class="dimensions"/></g></svg><figcaption><strong></strong>中横的厚度</figcaption></figure></div>
 </section>
-<section class="page white" id="latin" data-title="拉丁字母与数字">
-<h2 class="main-title">拉丁字母与数字</h2><div class="alphabet"><div><b>ABCDEFGHIJKLMNOPQRSTUVWXYZ</b></div><div><b>abcdefghijklmnopqrstuvwxyz</b></div><div><b>0123456789　&amp;　%　@　#　£　¥　€</b></div><div class="phrasebox"><b>offshore　vessel　breeze<br>Sea of light　/　07:35</b><p>看 offshore 里两个 f 之间的窄缝，再看 vessel 和 breeze 里相邻曲线的距离。</p></div></div>
+<section class="page bay" id="latin" data-title="英文字样">
+<h2 class="main-title">一行圆润的英文</h2>
+<div class="alphabet">
+<div class="phrasebox"><b lang="en">A boat at sea</b><p>英文字形圆润，弧线接近正圆，字里字外都有宽松的留白。</p></div>
+<div><b>ABCDEFGHIJKLMNOPQRSTUVWXYZ</b></div><div><b>abcdefghijklmnopqrstuvwxyz</b></div><div><b>0123456789　&amp;　%　@　#　£　¥　€</b></div></div>
 </section>
 <section class="page mist" id="stops" data-title="标点与停顿">
-<h2 class="main-title">逗号的收尾</h2><p class="deck">虚线标出基线。沿着逗号的外缘往下看，弯尾向左收，越到末端越细。</p><div class="punctrow"></div>
-<div class="abs quotes"><strong>“潮退了，开船吗？”<br>「早班船」《海上来信》</strong><span>开启字距调整后，后引号和紧随其后的前书名号会靠近。</span></div>
+<h2 class="main-title">一句话，停在哪里？</h2><p class="deck">逗号的弯尾越往下越细，轻轻落到基线以下。换成粗体，尾巴仍往左收。</p><div class="punctrow"></div>
+<div class="abs quotes"><div><small>默认字距</small><strong>「早班船」《海上来信》</strong></div><div><small>关闭字距调整</small><strong>「早班船」《海上来信》</strong></div><span>两行都用 600 半粗。开启字距调整时，后引号和前书名号靠得近一些。</span></div>
 </section>
-<section class="page" id="figures" data-title="数字与符号">
-<h2 class="main-title">数字与符号</h2><div class="abs figures heavy">0123456789</div>
+<section class="page" id="figures" data-title="等宽数字与时刻表">
+<h2 class="main-title">从 07:35 到 11:00</h2><div class="abs figures heavy">0123456789</div>
 <div class="abs figure-cols">
-<div><span class="blue">等宽数字</span><b>07:35　11:11<br>18:42　20:50</b><p>常规数字的进宽是 <em id="num400"></em> 单位，粗体是 <em id="num700"></em> 单位。数字间的半角冒号会自动抬高。</p></div>
-<div><span class="blue">罗马数字与箭头</span><b style="font-weight:500">Ⅰ　Ⅳ　Ⅶ　Ⅹ<br>←　⇄　→　⇌</b><p>看 Ⅶ 里两道竖画的间距。下排两组往返箭头方向相同，第二组的箭头各留一翼。</p></div>
-<div><span class="blue">气温与天气</span><b style="font-weight:600">24℃ ≈ 75℉<br>☀　☁　☂　☃</b><p>度数的小圆圈贴近大写字母的顶端。对照两种温标，看看约等号落在数字的什么位置。</p></div>
+<div class="schedule"><h3>灯塔湾开</h3><h3>白沙岛到</h3><h3>登船口</h3>
+<b>07:35</b><b>08:10</b><b>B2</b>
+<b>11:00</b><b>11:35</b><b>B1</b>
+<b>16:48</b><b>17:23</b><b>B2</b></div>
+<div class="timetable-notes"><h3>渡轮时刻表示例</h3><p>同一档里，十个数字等宽。把三班船的时间靠左排，小时、分钟和中间的冒号就自然排齐了。</p>
+<p>以 1,000 单位为一方，常规数字占 <em id="num400"></em> 单位，粗体占 <em id="num700"></em> 单位。夹在数字之间的半角冒号会略微抬高。</p></div>
 </div>
 </section>
 <section class="page" id="scripts" data-title="多语种与日文字形">
@@ -84,8 +97,8 @@
 <div><small>半角谚文字母</small><b lang="ko" style="font-weight:500">ﾡ ﾤ ﾧ ﾩ ﾱ ﾲ ﾵ ﾷ ﾸ ﾺ ﾻ ﾼ ﾽ ﾾ　ￂ ￆ ￌ ￓ ￚ ￜ</b></div>
 </div></section>
 <section class="page night" id="sail" data-title="帆船字形">
-<h2 class="main-title">第一个 a 是一叶帆</h2><div class="abs sailname heavy" lang="en">bo<b>&#xe000;</b>tylab</div>
-<div class="abs sail-split"><div><h3>保留原文　/　ss01</h3><p>选中 <em>boatylab</em>，开启样式集 01。第一个 a 会显示为帆船，复制时仍保留原文。</p></div><div><h3>直接输入　/　U+E000</h3><p>复制这里的 <em>&#xe000;</em> 或 <em>bo&#xe000;tylab</em>。帆船属于私用区，换字体后可能显示为其他图形。</p></div></div>
+<h2 class="main-title">两个 a，一个出海了</h2><div class="abs sailname heavy" lang="en">bo<b>&#xe000;</b>tylab</div>
+<div class="abs sail-split"><div><h3>保留原文　/　ss01</h3><p>选中独立的单词 <em>boatylab</em>，开启样式集 01。第一个 a 变成了帆船，复制出来仍是八个字母。</p></div><div><h3>直接输入　/　U+E000</h3><p>也可以直接复制 <em>&#xe000;</em> 或 <em>bo&#xe000;tylab</em>。帆船用的是私用区码位，换字体后可能显示为其他图形。</p></div></div>
 </section>
 <section class="page" id="extensions" data-title="汉字扩展 @@RANGE@@">
 <h2 class="main-title">汉字扩展 @@RANGE@@</h2>
@@ -93,12 +106,14 @@
 <div class="abs extensions"></div>
 </section>
 <section class="page mist" id="radicals" data-title="鱼字旁与五档字重">
-<h2 class="main-title">鱼字旁的四格内白</h2>
-<p class="deck">从左往右看「田」里的四格。再沿着「𩾌」这一列往下读，看右边的「康」怎样收住捺脚。</p>
+<h2 class="main-title">鱼市上的生僻字</h2>
+<p class="deck">「𩽾𩾌」两个字都在扩展 B 区。沿着同一列看鱼字旁的四格内白，再翻到第 20 页读一读价目表。</p>
 <div class="abs radicals"></div>
 </section>
 <section class="page night" id="boarding" data-title="船票 · 海湾渡轮">
-<div class="abs ticket"><div class="ticket-main"><div class="head"><b>海湾渡轮　/　Bay Ferry</b><span>单程　ONE WAY</span></div><div class="ticket-route"><div><h3>灯塔湾</h3><p>Beacon Bay</p></div><svg viewBox="0 0 150 60"><path d="M4 30H137M111 7L137 30L111 53" fill="none" stroke="#486779" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg><div style="text-align:right"><h3>白沙岛</h3><p>White Sand</p></div></div><div class="ticket-data"><div><small>日期 / Date</small><b>06.21</b></div><div><small>开航 / Dep.</small><b>07:35</b></div><div><small>码头 / Pier</small><b>03</b></div><div><small>座位 / Seat</small><b>12A</b></div></div></div><div class="ticket-side"><div class="boat heavy">&#xe000;</div><div><span>登船口 / Gate</span><br><b>B2</b></div><span>BT　/　0735</span></div></div>
+<h2 class="main-title">去白沙岛的早班船</h2>
+<div class="abs ticket"><div class="ticket-main"><div class="head"><b>海湾渡轮　/　Bay Ferry</b><span>单程　ONE WAY</span></div><div class="ticket-route"><div><h3>灯塔湾</h3><p>Beacon Bay</p></div><svg viewBox="0 0 150 60"><path d="M4 30H137M111 7L137 30L111 53" fill="none" stroke="#486779" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg><div style="text-align:right"><h3>白沙岛</h3><p>Baisha Island</p></div></div><div class="ticket-data"><div><small>日期 / Date</small><b>06.21</b></div><div><small>开航 / Dep.</small><b>07:35</b></div><div><small>码头 / Pier</small><b>03</b></div><div><small>座位 / Seat</small><b>12A</b></div></div></div><div class="ticket-side"><div class="boat heavy">&#xe000;</div><div><span>登船口 / Gate</span><br><b>B2</b></div><span>BT　/　0735</span></div></div>
+<p class="abs ticket-note">样票上，出发地靠左，目的地靠右。把票对折，露出蓝色的票根，仍能一眼找到登船口。</p>
 </section>
 <section class="page" id="reading" data-title="书页 · 早班船">
 <div class="reading-left"><div class="wave-area bleed">@@BLUE@@</div><h2 class="abs">等潮</h2></div><div class="abs reading-right"><h3>早班船</h3>
@@ -114,11 +129,11 @@
 <article><h3>大黄鱼</h3><p>剖洗后抹盐，淋葱油清蒸</p><b>36.00<small>元／斤</small></b></article>
 <article><h3>竹蛏</h3><p>洗净沥水，下姜丝快炒</p><b>16.00<small>元／斤</small></b></article>
 </div>
-<p class="abs pick">买鱼请带冰袋。收市前半小时，码头边还有一班船回白沙岛。</p>
+<p class="abs pick">十一点收市。要赶回程的船，记得跟摊主多要一袋冰。</p>
 </section>
 <section class="page" id="postcard" data-title="观鸟明信片">
-<h2 class="main-title">一张明信片的正反面</h2>
-<p class="deck">用 A3 横向纸张，按 PDF 实际大小打印。量好标尺，再沿四角裁切线检查成品尺寸。</p>
+<h2 class="main-title">寄一只小䴙䴘回家</h2>
+<p class="deck">用 A3 纸横向打印，选择实际大小。确认下方标尺长 50 毫米，再沿四角的裁切线下刀。</p>
 <div class="abs proofs">
 <figure class="front">
 <svg class="bird" viewBox="0 0 560 397" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -145,7 +160,7 @@
 </section>
 <section class="page" id="usage" data-title="安装与使用">
 <h2 class="main-title">安装与使用</h2><div class="abs usage">
-<article><h3>桌面安装</h3><p>先停用旧版，再安装所需字重的 TTF 文件。重新打开排版软件，在字体菜单中选择「舟汐体」或 <span>Boaty Tide</span>。若需调节墨色，单独加载带 GRAD 轴的字体。</p></article>
+<article><h3>桌面安装</h3><p>先停用旧版，再安装所需字重的 TTF。重开排版软件，选择「舟汐体」或 <span>Boaty Tide</span>。静态常规版与可变墨色版同名，二选一安装。需要调节 GRAD 时选后者。</p></article>
 <article><h3>网页使用</h3><p>用 <span>@font-face</span> 引入 WOFF2 文件，为每一档指定对应的 <span>font-weight</span>。手机正文可先试 <span>18 px</span>、常规 400，行高设为字号的 1.75 倍。段内强调可用 500，小标题可用 600。</p></article>
 <article><h3>日文字形与竖排</h3><p>默认用简体中文字形。将段落语言设为日语，开启本地化字形（locl）。网页用 <span>lang="ja"</span>，可对照第 14 页的「骨」字。竖排用 <span>writing-mode: vertical-rl</span>，请用全角假名。</p></article>
 <article><h3>覆盖与许可</h3><p>每档含 @@HAN@@ 个统一汉字，另收 @@COMPAT@@ 个兼容汉字。覆盖《通用规范汉字表》全部 8,105 字。分发字体时请保留版权声明和 SIL OFL 1.1 全文。</p></article></div>

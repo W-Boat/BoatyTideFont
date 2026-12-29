@@ -48,10 +48,17 @@
   }
   const signed=v=>(v>0?'+':'')+v;
   function defaultSize(){
-    if(sample.value==='logo')return Math.min(108,Math.round(innerWidth*(innerWidth<=720?.118:.073)));
-    if(sample.value==='kana')return Math.min(56,Math.max(24,Math.floor(Math.min(innerHeight*.046,innerWidth*.096))));
-    return Math.min(78,Math.max(19,Math.round(innerWidth*(innerWidth<720?.055:.044))));
+    // Read the actual comparison column, including the stacked mobile layout.
+    const target=area.querySelector(':is(#weightView,#gradeView):not([hidden]) p')||field;
+    const style=getComputedStyle(target);
+    const width=target.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+    if(sample.value==='kana')return Math.max(20,Math.floor(Math.min(56,innerHeight*.046,width/6.4)));
+    const fit=(limit,columns)=>Math.max(15,Math.min(limit,Math.floor(width/columns)));
+    if(sample.value==='logo')return fit(132,5.5);
+    if(sample.value==='harbor')return fit(84,innerWidth<=720?14.25:16);
+    return fit(76,15);
   }
+  function fitSample(){if(!customSize)$('#size').value=defaultSize();tune()}
   let noteTimer,draft=null,missing=new Map(),lastLoad=0,engaged=false,customSize=false;
   const status=$('#toast');
   function tell(message){
@@ -163,7 +170,7 @@
     all('button[data-mode]').forEach(b=>setPressed(b,b.dataset.mode===next));
     $('#weightView').hidden=next!=='weights';$('#faceSelect').hidden=next!=='text';
     $('#gradeView').hidden=$('#gradeSelect').hidden=$('#gradeNote').hidden=next!=='grade';
-    tune();update();if(engaged||next!=='text')startLoading();
+    fitSample();update();if(engaged||next!=='text')startLoading();
     if(animate)settle(area);
   }
   for(const [weight,label] of Object.entries(labels)){
@@ -197,7 +204,7 @@
   function reset(){
     remember();$('#weight').value=400;$('#grade').value=0;setSail(false);
     if(area.dataset.mode==='grade'){
-      $('#size').value=innerWidth<720?22:32;$('#tracking').value=0;$('#leading').value=1.55;tune();return;
+      customSize=false;$('#tracking').value=0;$('#leading').value=1.55;fitSample();return;
     }
     example('harbor');if(engaged)startLoading();
   }
@@ -235,11 +242,11 @@
     }
   }
   window.addEventListener('hashchange',handleFragment);handleFragment();
-  window.addEventListener('resize',()=>{if(!customSize){$('#size').value=defaultSize();tune()}});
+  window.addEventListener('resize',fitSample);
 
   const display=$('#wordDisplay'),toggle=$('#featureToggle');
   const demos={
-    arcs:['ocean','o 和 c 的弧线在上下两端收细。沿着小写字母的顶线往右看，e 的中横和弧线之间，还留着一小块白。','显示参考线','隐藏参考线'],
+    arcs:['ocean','英文的弧线接近正圆，上下两端略细。圆弧稍稍越过参考线，排成一行时看起来一样高。','显示参考线','隐藏参考线'],
     sail:['boatylab','打开样式集 01（ss01），boatylab 的第一个 a 就变成一艘帆船。试排时复制出来仍是字母 a。想单独用这艘船，可以复制帆船字符 U+E000。','换成帆船','还原字母 a'],
     time:['07:35','同一字重的十个数字等宽，可以逐行对齐。开启 calt 后，数字之间的冒号会抬高一点，落在数字的中间。','开启时间冒号','关闭时间冒号'],
     marks:['「潮汐」《听海》','后引号和前书名号各带半格空白。开启字距调整，两个标点就会相互靠近。','收紧标点','还原字距'],

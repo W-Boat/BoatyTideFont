@@ -21,7 +21,7 @@
       }
     }
     // The cover, page headings and sample ticket link back to the index in print.
-    const title = p.querySelector('h1,.contents-title,.main-title,.reading-left h2,.backtitle,.ticket,.reverse h2');
+    const title = p.querySelector('.ticket') || p.querySelector('h1,.contents-title,.main-title,.reading-left h2,.backtitle,.reverse h2');
     const from = title.getBoundingClientRect();
     const to = (p.querySelector('.reverse article+article h2') || title).getBoundingClientRect();
     return {title:p.dataset.title, link:[from.left-bounds.left, from.top-bounds.top,

@@ -78,7 +78,7 @@ JIS X 0213 第一面包含 25 组双码序列。选择日语作为文字语言�
 
 | 版本 | 主要改动 | 逐字记录 |
 | --- | --- | --- |
-| [3.002](https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.002) | 分字重调整 1,475 个汉字，新增 2,157 个码位，重绘 73 个数学符号，加入日语地区字形、竖排与异体字 | [调整与新增字表](releases/v3.002.md) · [图示和校样](downloads/BoatyTide-Update.zip) |
+| [3.002](https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.002) | 分字重调整 1,539 个汉字，新增 2,157 个码位，重绘 73 个数学符号，加入日语地区字形、竖排与异体字 | [调整与新增字表](releases/v3.002.md) · [图示和校样](downloads/BoatyTide-Update.zip) |
 | [3.001](https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.001) | 增补基本区末尾 16 字，首次在 GitHub 发布 | [本版记录](releases/v3.001.md) |
 
 ## 下载与安装

@@ -155,21 +155,27 @@
   function describe(item, index = face) {
     if (typeof item !== 'string') {
       const target = byGid.get(item.gid);
-      const width = typeof target === 'string' ? describe(target, index).width : target.widths[index];
+      const widths = typeof target === 'string' ? properties[target.codePointAt(0)]?.[1] ?? 1000 : target.widths;
       const codes = item.text ? [...item.text].map(code).join(' ') : '';
       return {title: `GID ${item.gid}`, caption: [item.label, codes].filter(Boolean).join(' · '),
-        width, path: target.paths?.[index], kind: item.kind, char: item.text};
+        ...metrics(widths, index), path: target.paths?.[index], kind: item.kind, char: item.text};
     }
     const [name, widths = 1000, kind, paths] = properties[item.codePointAt(0)] || [];
-    const width = Array.isArray(widths) ? widths[index] : widths;
+    const dimensions = metrics(widths, index);
     const parts = [blocks[blockFor.get(item)].label];
     if (normative.has(item)) parts.push('通用规范汉字');
     if (name) parts.push(name === 'SAIL' ? '帆船' : name);
     if (kind === 'space') parts.push('空白字符');
     if (kind === 'soft') parts.push('仅在断行时显示');
-    if (kind === 'mark' && !width) parts.push('虚圈为定位参考');
+    if (kind === 'mark' && !dimensions.width) parts.push('虚圈为定位参考');
     if (gidFor.has(item)) parts.push('GID ' + gidFor.get(item));
-    return {title: code(item), caption: parts.join(' · '), width, path: paths?.[index], kind, char: item};
+    return {title: code(item), caption: parts.join(' · '), ...dimensions, path: paths?.[index], kind, char: item};
+  }
+
+  function metrics(widths, index) {
+    return Array.isArray(widths)
+      ? {width: widths[index], square: widths.every(w => w === 1000)}
+      : {width: widths, square: widths === 1000};
   }
 
   function renderText(node, info) {
@@ -185,16 +191,19 @@
     return element;
   }
 
-  // The vertical origin and em square remain fixed. Center by advance, not by ink bounds.
+  // Fit the same em square at every weight. Side bearings and baseline stay intact.
   function drawing(info, index, guides = true) {
-    const origin = (1000 - info.width) / 2;
-    const canvas = svg('svg', {viewBox: '-185 -240 1370 1300', 'aria-hidden': true});
+    // Ideographic tone marks attach to the trailing edge of the preceding full em.
+    const origin = /^[\u302A-\u302D]$/u.test(info.char) ? 1000 : (1000 - info.width) / 2;
+    const viewBox = info.square ? '-56 -172 1112 1196' : info.kind === 'mark'
+      ? '-56 -310 1112 1400' : '-172 -238 1344 1328';
+    const canvas = svg('svg', {viewBox, 'aria-hidden': true});
     if (guides) {
       canvas.append(
         svg('path', {class: 'frame', d: 'M0 -110H1000V890H0ZM500 -110V890M0 390H1000'}),
-        svg('path', {class: 'diagonals', d: 'M0 -110L1000 890M1000 -110L0 890'}),
-        svg('path', {class: 'measure', d: `M${origin} 937v52m0 -26h${info.width}m0 -26v52`})
+        svg('path', {class: 'diagonals', d: 'M0 -110L1000 890M1000 -110L0 890'})
       );
+      if (info.width) canvas.append(svg('path', {class: 'measure', d: `M${origin} 937v52m0 -26h${info.width}m0 -26v52`}));
     }
     if (info.kind === 'mark' && !info.width) {
       canvas.append(svg('circle', {cx: 500, cy: 493, r: 229, fill: 'none', stroke: 'currentColor',
@@ -246,14 +255,16 @@
     const caption = $('#subname');
     caption.replaceChildren();
     if (info) {
-      const [first, ...rest] = info.caption.split(' · ');
-      caption.append(first);
-      if (rest.length) {
-        const separator = document.createElement('span'), details = document.createElement('span');
-        separator.className = 'separator';
-        separator.textContent = ' · ';
-        details.textContent = rest.join(' · ');
-        caption.append(separator, details);
+      for (const part of info.caption.split(' · ')) {
+        if (caption.childNodes.length) {
+          const separator = document.createElement('span');
+          separator.className = 'separator';
+          separator.textContent = ' · ';
+          caption.append(separator);
+        }
+        const field = document.createElement('span');
+        field.textContent = part;
+        caption.append(field);
       }
     }
     $('#compareChar').hidden = !info;
@@ -308,6 +319,7 @@
       cells.append(button);
     }
     grid.style.fontWeight = styles[face][0];
+    grid.classList.toggle('short-set', items.length <= 5);
     grid.replaceChildren(cells);
     grid.hidden = !items.length;
     $('#empty').hidden = !!items.length;

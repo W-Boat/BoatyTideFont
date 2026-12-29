@@ -44,13 +44,13 @@ const thickness=[...document.querySelectorAll('.plate figure')].map((fig,i)=>{
  return b-a;
 });
 const diff=thickness[1]-thickness[0];
-document.querySelector('#delta').textContent=diff?`c 的左弧比 o ${diff>0?'厚':'薄'} ${Math.abs(diff)} 单位。`:'c 与 o 的左弧等厚。';
+document.querySelector('#delta').textContent=diff?`，${diff>0?'厚':'薄'} ${Math.abs(diff)} 单位`:'，与闭合圆弧等厚';
 function measureFigures(){
- for(const wt of [400,700]){
+ for(const [wt] of styles){
   probe.font=`${wt} 1000px "Tide Book"`;
   const widths=[...'0123456789'].map(c=>Math.round(probe.measureText(c).width));
   if(new Set(widths).size!==1)throw Error(`Proportional digits at ${wt}`);
-  document.querySelector(`#num${wt}`).textContent=widths[0];
+  if(wt===400||wt===700) document.querySelector(`#num${wt}`).textContent=widths[0];
  }
 }
 for(const [wt,zh,en,comma] of styles){
@@ -62,12 +62,15 @@ for(const [wt,zh,en,comma] of styles){
  if(lo<=0||hi>=880||hi<=lo)throw Error(`Missing counter at ${wt}`);
  const sketch=`<g transform="translate(0 880) scale(1 -1)"><path fill="#091c42" d="${hull}"/><path stroke="#cf462d" stroke-width="4" vector-effect="non-scaling-stroke" d="M620 ${lo}V${hi}"/></g>`;
  document.querySelector('.counter-strip').insertAdjacentHTML('beforeend',`<figure><svg viewBox="0 0 1000 1000">${sketch}</svg><svg class="detail" viewBox="332 204 409 322">${sketch}</svg><figcaption>${wt}　${zh}<strong>${hi-lo} 单位</strong></figcaption></figure>`);
- document.querySelector('.weights').insertAdjacentHTML('beforeend',`<div class="weight" style="--wt:${wt}"><div class="style"><b>${wt}　${zh}</b><span>${en}</span></div><div class="phrase">风从海上来 <em>ocean 07</em></div></div>`);
+ document.querySelector('.weights').insertAdjacentHTML('beforeend',`<div class="weight" style="--wt:${wt}"><div class="style"><b>${wt}　${zh}</b><span>${en}</span></div><div class="phrase">早班船 <em lang="en">Ferry 07:35</em></div></div>`);
  document.querySelector('.hanrows').insertAdjacentHTML('beforeend',`<div class="hanline" style="--wt:${wt}"><span><em>${wt}</em>${zh}</span><b>水光山色潮汐船露雾馨</b></div>`);
  document.querySelector('.punctrow').insertAdjacentHTML('beforeend',`<figure><svg viewBox="0 0 400 450"><path class="guide" d="M0 310H400"/><path transform="translate(-15 310) scale(1 -1)" d="${comma}" fill="#091c42"/></svg><figcaption>${wt}　${zh}</figcaption></figure>`);
 }
 const pages=[...document.querySelectorAll('.page')];
-for(let [i,p] of pages.entries()){
+let group;
+for(const [i,p] of pages.entries()){
+ if(i<2)continue;
+ group=document.querySelector(`.toc [data-start="${p.id}"]`)||group;
  const no=String(i+1).padStart(2,'0');
- if(i>1)document.querySelector('.toc').insertAdjacentHTML('beforeend',`<a href="#${p.id}"><b>${no}</b><span>${p.dataset.title}</span></a>`)
+ group.insertAdjacentHTML('beforeend',`<a href="#${p.id}"><b>${no}</b><span>${p.dataset.title}</span></a>`);
 }

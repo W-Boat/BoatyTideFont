@@ -80,6 +80,7 @@ def verify(doc, counts, extensions):
             assert [key for key, _ in itertools.groupby(runs)] == styles, number
         if number == 2:
             assert counts['CODES']+'每档码位' in compact and counts['GLYPHS']+'每档字形' in compact
+            assert all(entry[1].replace(' ', '') in compact for entry in toc[2:])
         if number == 5:
             units = [int(s.split()[0]) for s, _, _ in spans if s.strip().endswith(' 单位')]
             assert len(units) == 5 and all(a > b > 0 for a, b in itertools.pairwise(units))
@@ -87,9 +88,29 @@ def verify(doc, counts, extensions):
                             s['color'][0] > .8 and s['rect'].width < .01), key=lambda r: r.x0)
             for mark, value, view in zip(marks, [x for x in units for _ in range(2)], [1000, 409]*5, strict=True):
                 assert abs(mark.height*view / (236*.75) - value) < .25
+        if number == 6:
+            # The bounds of quadratic splines include off-curve points in some PDF readers.
+            # Read back the calibrated measuring bars, each 60 font units high.
+            marks = [s['rect'] for s in page.get_drawings() if s['type'] == 's' and s['color'][0] > .95]
+            units = [int(s.split()[0]) for s, _, _ in spans if s.split()[1:] == ['单位']]
+            assert len(units) == len(marks) == 3 and units[0] > units[1] > units[2] > 0
+            for mark, value in zip(marks, units, strict=True):
+                assert abs(mark.width * 60 / mark.height - value) <= .51
+        if number == 8:
+            sizes = [next(size for text, _, size in spans if text.startswith(prefix))
+                     for prefix in ('海边放映', 'Cinema by the Sea', '白沙岛南岸', '黄昏时')]
+            assert [round(x / sizes[-1], 2) for x in sizes] == [4, 2, 1.5, 1]
         if number == 9:
             assert all(k in compact for k in ('GRAD', '400', '−30', '+30', counts['MOVING']+'个字形',
                                               counts['FIXED']+'个保留')), compact
+        if number == 12:
+            kerned, plain = [rect for text, rect, _ in spans if text == '「早班船」《海上来信》']
+            assert abs(kerned.x0 - plain.x0) < .1 and kerned.width < plain.width
+        if number == 13:
+            for column in (('07:35', '11:00', '16:48'), ('08:10', '11:35', '17:23')):
+                cells = [rect for text, rect, _ in spans if text in column]
+                assert len(cells) == 3
+                assert all(abs(a.x0 - b.x0) < .1 and abs(a.x1 - b.x1) < .1 for a, b in itertools.pairwise(cells))
         if number == 14:
             # The Japanese form of 令 can map back to compatibility U+F9A8 in a PDF glyph trace.
             pair = LOCAL_FORMS

@@ -86,6 +86,7 @@ def build():
         shell,_,pages=manual.read_text('utf8').partition('<template')
         chars+=html.unescape(shell+''.join(re.findall(r'data-title="([^"]+)"',pages)))
     lines='一叶舟，千里月潮汐晚风吹过，船帆慢慢鼓了起来。Across the bay, 07:35 Far at sea ocean boatylab 通往海面「开船了！」“等一等。”明天几点？「有船吗？」《听海》\ue000Été à la mer Áéǎàǖǘǚǜāáǎàãöéỵệắ船票港湾'
+    lines+='骨直海'  # Home page glyph links
     faces=['Light','Regular','Medium','SemiBold','Bold']
     drawings={c:[] for c in '舟汐体'}
     for face in faces:

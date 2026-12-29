@@ -43,7 +43,7 @@
 
 ## 墨色
 
-[可变 TTF](grade/BoatyTide-Grade.ttf) 和 [可变 WOFF2](grade/BoatyTide-Grade.woff2) 提供 `GRAD` 轴，范围为 −30 至 +30。它以 400 常规为基准，调节时字宽保持不变。32,856 个字形随轴变化，其余 2,905 个字形保留原轮廓。需要五档标题与正文字重时，请选用上表中的静态字体。
+[可变 TTF](grade/BoatyTide-Grade.ttf) 和 [可变 WOFF2](grade/BoatyTide-Grade.woff2) 提供 `GRAD` 轴，范围为 −30 至 +30。它以 400 常规为基准，调节时字宽保持不变。32,860 个字形随轴变化，其余 2,901 个字形保留原轮廓。需要五档标题与正文字重时，请选用上表中的静态字体。
 
 ```html
 <link rel="stylesheet" href="grade/grade.css">

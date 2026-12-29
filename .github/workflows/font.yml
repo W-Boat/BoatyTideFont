@@ -212,12 +212,18 @@ jobs:
           cache: pip
           cache-dependency-path: tools/requirements.txt
       - *fetch-fonts
-      - env:
-          ENGINE: ${{ matrix.engine }}
+      - name: 安装排印测试依赖
         run: |
           python -m pip install --only-binary=:all: -r tools/requirements.txt
-          python -m playwright install --with-deps "$ENGINE"
-          python tools/compat/browser.py --build build --browser "$ENGINE" --report "$ENGINE.json" --screenshots samples
+      - name: 安装浏览器
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: python -m playwright install --with-deps "$ENGINE"
+      - name: 实测字体加载、排印与墨色
+        timeout-minutes: 5
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: python tools/compat/browser.py --build build --browser "$ENGINE" --report "$ENGINE.json" --screenshots samples
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -20,13 +20,14 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageChops
-from playwright.sync_api import Error as PlaywrightError, sync_playwright
+from playwright.sync_api import sync_playwright
 
 
 WEIGHTS = {'Light': 300, 'Regular': 400, 'Medium': 500, 'SemiBold': 600, 'Bold': 700, 'Grade': 400}
 SIZE, WIDTH, ROW = 64, 432, 104
 CONTROL = '\U0010fffd'
 SAMPLES = {
+    'dense': '操体本慎黄',
     'han': '舟汐体潮鿿', 'kana': 'あアがガ𠮷', 'kanaNFD': 'あアか\u3099カ\u3099𠮷',
     'zh': '骨直令辻葛', 'ja': '骨直令辻葛',
     # These five IVSes request the same outlines as JAN locl, even under zh-Hans.
@@ -113,9 +114,22 @@ def grade_sources():
 
 
 RENDER = '''async ({source, guards, samples, weight, size, width, row, features, grades}) => {
-    for (const [family, src] of Object.entries({Probe: source, ...guards})) {
-        const face = new FontFace(family, family === 'Probe' ? src : `url("${src}")`, {weight: String(weight)})
-        document.fonts.add(await face.load())
+    const bounded = async (task, label) => {
+        let timer
+        try {
+            return await Promise.race([task, new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(label + ' timed out')), 25000)
+            })])
+        } finally { clearTimeout(timer) }
+    }
+    const style = document.createElement('style')
+    style.textContent = `@font-face {font-family: Probe; font-weight: ${weight}; src: ${source}; font-display: swap}`
+    document.head.append(style)
+    const faces = await bounded(document.fonts.load(`${weight} ${size}px Probe`, samples.han), 'CSS font load')
+    if (faces.length !== 1 || faces[0].status !== 'loaded') throw new Error('Missing CSS face')
+    for (const [family, src] of Object.entries(guards)) {
+        const face = new FontFace(family, `url("${src}")`, {weight: String(weight)})
+        document.fonts.add(await bounded(face.load(), family))
     }
     const advances = {}
     for (const [i, [key, text]] of Object.entries(samples).entries()) {
@@ -137,7 +151,7 @@ RENDER = '''async ({source, guards, samples, weight, size, width, row, features,
             if (!col) advances[key] = vertical ? box.height : box.width
         }
     }
-    await document.fonts.ready
+    await bounded(document.fonts.ready, 'Font layout')
     return advances
 }'''
 
@@ -170,40 +184,50 @@ def render(browser, url, path, weight, grade, guards, result, version, out):
     page = browser.new_page(viewport={'width': WIDTH * 2, 'height': height}, device_scale_factor=1,
                             locale='zh-CN', color_scheme='light')
     web_grade = grade and path.suffix == '.woff2'
-    responses = []
-    page.on('response', lambda r: responses.append(r) if r.url.startswith(url + 'BoatyTide-') else None)
+    requests = result['requests'] = []
+
+    def record(response):
+        if response.url.startswith(url + 'BoatyTide-'):
+            requests.append([response.url.removeprefix(url), response.status])
+            print('Font response', *requests[-1], flush=True)
+
+    page.on('response', record)
     try:
         page.goto(url)
-        source = 'url("/' + path.name + '")'
-        if web_grade:
-            # Record the individual WOFF2 result even when the CSS pair succeeds.
-            try:
-                page.evaluate('src => new FontFace("DirectProbe", src).load().then(f => f.status)', source)
-                result['directLoad'] = 'loaded'
-            except PlaywrightError as exc:
-                if browser.browser_type.name != 'webkit' or 'NetworkError' not in str(exc):
-                    raise
-                result['directLoad'] = str(exc)
-            source = grade_sources()
+        source = grade_sources() if web_grade else 'url("/' + path.name + '")'
+        print('CSS layout', source, flush=True)
         adv = page.evaluate(RENDER, dict(source=source, guards=guards, samples=samples,
                                         weight=weight, size=SIZE, width=WIDTH, row=ROW,
                                         features=FEATURES, grades=GRADES))
-        result['requests'] = [[r.url.removeprefix(url), r.status] for r in responses]
-        if not responses or responses[0].url != url + path.name or any(r.status != 200 for r in responses):
-            raise ValueError(f'Unexpected requests: {result["requests"]}')
-        result['delivered'] = responses[-1].url.removeprefix(url)
-        if web_grade and result['directLoad'] != 'loaded':
-            if result['delivered'] != path.with_suffix('.ttf').name:
-                raise ValueError('Grade WOFF2 rejected and matching Grade TTF was not fetched')
+        allowed = [[path.name, 200]]
+        if web_grade and browser.browser_type.name == 'webkit' and requests == allowed + [[path.with_suffix('.ttf').name, 200]]:
             result['warnings'].append('Grade WOFF2 rejected by WebKit. Used the paired Grade TTF via CSS.')
-        elif result['delivered'] != path.name:
-            raise ValueError('Unexpected alternate source')
-        raw = page.screenshot()
+        elif requests != allowed:
+            raise ValueError(f'Unexpected requests: {requests}')
+        result['delivered'] = requests[-1][0]
+        print('Capture', result['delivered'], flush=True)
+        raw = page.screenshot(timeout=25000)
         if out:
             (out / (path.name + '.png')).write_bytes(raw)
         sheet = ImageChops.invert(Image.open(BytesIO(raw)).convert('L'))
     finally:
         page.close()
+
+    if web_grade:
+        result['directLoad'] = 'loaded'
+        if result['delivered'] != path.name:
+            # Keep any failure cached by the individual font probe out of the CSS test.
+            print('Diagnose standalone', path.name, flush=True)
+            probe = browser.new_page()
+            try:
+                probe.goto(url)
+                result['directLoad'] = probe.evaluate('''src => Promise.race([
+                    new FontFace('DirectProbe', src).load().then(f => f.status, e => e.name),
+                    new Promise(resolve => setTimeout(() => resolve('timeout'), 20000))
+                ])''', 'url("/' + path.name + '")')
+                print('Standalone', result['directLoad'], flush=True)
+            finally:
+                probe.close()
 
     errors, warnings = result['errors'], result['warnings']
     ink, pixels = {}, {}
@@ -238,9 +262,9 @@ def render(browser, url, path, weight, grade, guards, result, version, out):
         warnings.append('Stacked marks changed advance')
     if grade:
         if not ink['minus'] < ink['zero'] < ink['plus'] or pixels['zero'] != pixels['han']:
-            warnings.append('GRAD: check variation support and ink response')
+            errors.append('GRAD: check variation support and ink response')
         if any(abs(adv[k] - adv['han']) > 0.1 for k in GRADES):
-            warnings.append('GRAD: advance changed')
+            errors.append('GRAD: advance changed')
     result.update(advances=adv, ink=ink, pixels=pixels)
 
 
@@ -277,9 +301,10 @@ def main():
                     if style == 'Bold':
                         faces = [files[f'BoatyTide-{s}{path.suffix}'] for s in WEIGHTS if s != 'Grade']
                         if all('ink' in face for face in faces):
-                            amounts = [face['ink']['han'] for face in faces]
-                            if not all(a < b for a, b in zip(amounts, amounts[1:])):
-                                result['warnings'].append(f'Check weight progression: {amounts}')
+                            for key in ('han', 'dense'):
+                                amounts = [face['ink'][key] for face in faces]
+                                if not all(a < b for a, b in zip(amounts, amounts[1:])):
+                                    result['errors'].append(f'Check {key} weight progression: {amounts}')
                     if path.suffix == '.woff2':
                         ref = files[path.with_suffix('.ttf').name]
                         if 'pixels' in ref:
@@ -295,6 +320,8 @@ def main():
                     result['errors'].append(str(exc))
                 print(path.name, 'ERROR' if result['errors'] else 'WARN' if result['warnings'] else 'OK',
                       *result['errors'], *result['warnings'], flush=True)
+                if args.report:
+                    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
         finally:
             browser.close()
             server.shutdown()
