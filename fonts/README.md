@@ -21,7 +21,7 @@
 ```html
 <link rel="stylesheet" href="web/text.css">
 <article class="boaty-text" lang="zh-CN">
-  <h1 class="boaty-title">雨后的第一班船</h1>
+  <h1 class="boaty-title">清晨的海港</h1>
   <p>早晨七点，码头的石阶还湿着。</p>
   <p>海边的咖啡店　<span lang="ja">海辺の喫茶店</span></p>
   <p lang="ja" style="writing-mode: vertical-rl">「コーヒーを、もう一杯。」</p>

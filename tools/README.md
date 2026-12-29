@@ -44,6 +44,6 @@ python -B tools/release/stage.py
 - `proofs` 重排全字谱、Word 校样、A4 印样和双面明信片。
 - `site` 生成标题轮廓、界面字体子集、缺字索引、蓝帆图标和仓库字样。打包程序会重读每个压缩包并核对其中的文件。
 
-单独运行 `python tools/site/poem.py` 可以用五档舟汐体重新排印[《采桑子》](../specimens/Caisangzi.svg)和[窄屏字样](../specimens/Caisangzi-small.svg)，并生成仓库首页的四个导航按钮。字样采用字体原有的矢量轮廓，词句与标点据[新华网《采桑子（轻舟短棹西湖好）》](https://app.xinhuanet.com/news/article.html?articleId=d14cd548-4e38-43d6-a485-82db8d36d4e0)排印。
+单独运行 `python tools/site/poem.py` 可以用五档舟汐体重新排印宽屏和窄屏的矢量字样，并生成仓库首页的四个导航按钮。词句与标点据[新华网原文](https://app.xinhuanet.com/news/article.html?articleId=d14cd548-4e38-43d6-a485-82db8d36d4e0)排印。
 
 `assets` 和 `manual` 里的字体子集只供本站界面及手册使用。项目嵌入请取用 [fonts](../fonts/) 中的完整字体，随附 [许可全文](../OFL.txt)。

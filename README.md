@@ -1,3 +1,6 @@
+> [!CAUTION]
+> 舟汐体目前仍处于**开发预览阶段**。本项目由大语言模型（LLM）辅助制作，介意勿用。
+
 [![舟汐体 Boaty Tide，海面上一叶帆迎着落日](assets/cover.png)](https://w-boat.github.io/BoatyTideFont/)
 
 **舟汐体（Boaty Tide）是一款基于[思源黑体](https://github.com/adobe-fonts/source-han-sans)改造的开源中文黑体。** 汉字笔端微圆、留白舒展，英文字形圆润，数字等宽。提供五种字重和可变墨色版，可免费商用。
@@ -31,17 +34,10 @@
 
 <a href="https://w-boat.github.io/BoatyTideFont/#weights"><picture>
   <source media="(max-width: 630px), (min-width: 768px) and (max-width: 940px)" srcset="assets/weights-small.png">
-  <img src="assets/weights.png" alt="一叶舟，千里月　Far at sea　07:35。由上至下为 300 细体、400 常规、500 中等、600 半粗和 700 粗体。">
+  <img src="assets/weights.png" alt="中英文与数字混排。由上至下为 300 细体、400 常规、500 中等、600 半粗和 700 粗体。">
 </picture></a>
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 590px), (min-width: 768px) and (max-width: 854px)" srcset="specimens/Caisangzi-small.svg">
-    <img src="specimens/Caisangzi.svg" alt="北宋欧阳修《采桑子·轻舟短棹西湖好》　轻舟短棹西湖好，绿水逶迤。芳草长堤，隐隐笙歌处处随。　无风水面琉璃滑，不觉船移。微动涟漪，惊起沙禽掠岸飞。">
-  </picture>
-</p>
-
-[![五档字重的中文、英语、数字及多语种混排](releases/v3.003/weights.png)](releases/v3.003.pdf)
+[![五档字重的中文笔画与留白对照](releases/v3.003/chinese.png)](releases/v3.003.pdf)
 
 [![从右到左排印的五档日文竖排校样](releases/v3.003/vertical.png)](https://w-boat.github.io/BoatyTideFont/#try)
 
@@ -85,7 +81,7 @@ JIS X 0213 第一面包含 25 组双码序列。选择日语作为文字语言�
 
 ## 下载与安装
 
-当前字体版本为 **3.003**，仍处于开发预览阶段。可在 [GitHub Releases](https://github.com/W-Boat/BoatyTideFont/releases/latest) 下载，通过 [Issue](https://github.com/W-Boat/BoatyTideFont/issues/new) 反馈问题。日常排版下载桌面字体包即可。
+当前字体版本为 **3.003**。日常排版可直接下载桌面字体包。[GitHub Releases](https://github.com/W-Boat/BoatyTideFont/releases/latest) · [反馈问题](https://github.com/W-Boat/BoatyTideFont/issues/new)
 
 | 用途 | 文件 | 内容 |
 | --- | --- | --- |
@@ -108,13 +104,13 @@ JIS X 0213 第一面包含 25 组双码序列。选择日语作为文字语言�
 - **网页体积**　常规 WOFF2 为 7.45 MB，建议只加载用到的字重。使用可变版时，保留同目录内的 TTF 供无法载入可变 WOFF2 的浏览器选用。
 - **排版功能**　支持等宽数字、时间冒号、字偶距、附标定位及帆船字标替换。各项开关和兼容性详见[安装与排版](fonts/README.md)。
 
-## 纸上字样
+## 设计手册与印样
 
-[24 页设计手册](https://w-boat.github.io/BoatyTideFont/manual/)收录五档字重对照、多语种排版、[渡轮船票](https://w-boat.github.io/BoatyTideFont/manual/#boarding)、[书页](https://w-boat.github.io/BoatyTideFont/manual/#reading)和[鱼市价目单](https://w-boat.github.io/BoatyTideFont/manual/#market)。
+[24 页设计手册](https://w-boat.github.io/BoatyTideFont/manual/)收录五档字重对照、中日文字形、多语种混排和印刷应用示例。
 
-[![手册内页，舟和汐的笔画、字面宽度和留白](manual/inside.webp)](https://w-boat.github.io/BoatyTideFont/manual/#skeleton)
+[![手册内页，笔画、字面宽度和留白](manual/inside.webp)](https://w-boat.github.io/BoatyTideFont/manual/#skeleton)
 
-[手册 PDF](https://w-boat.github.io/BoatyTideFont/manual/BoatyTide.pdf) · [《雨后的第一班船》A4 印样](specimens/Ferry.pdf) · [可编辑校样](https://w-boat.github.io/BoatyTideFont/specimens/Ferry.docx) · [小䴙䴘明信片](specimens/Postcard.pdf)
+[下载手册 PDF](https://w-boat.github.io/BoatyTideFont/manual/BoatyTide.pdf) · [印刷样张与可编辑文稿](https://w-boat.github.io/BoatyTideFont/#download)
 
 打印可选用嵌入字体的 PDF，按实际大小输出。编辑 Word 校样前建议先安装桌面字体，部分软件会忽略文档中的嵌入字体。
 
@@ -141,5 +137,3 @@ JIS X 0213 第一面包含 25 组双码序列。选择日语作为文字语言�
 - **修改与衍生**　可以修改字体。分发衍生字体时须继续采用 OFL 1.1。未经明确许可，不得借原作者或版权方的名义为衍生版本背书。
 
 © 2014–2021 Adobe · © 2022–2023 The Noto Project Authors · Boaty Tide & Boaty Tide Latin, 2026
-
-本项目由大语言模型（LLM）辅助制作，介意勿用。
