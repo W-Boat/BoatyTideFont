@@ -15,6 +15,10 @@
     ].join('\n\n'),
     forms:'骨　直　漢　令\n葛　海　辻　刃',
     kana:'「潮が満ちたよ。」\n小さなヨットが、\nゆっくり港を出た。\nコーヒーが冷めた。',
+    hiragana:'あ　か　ふ　し　れ　ん\nしおかぜにふかれて、\nふねがゆっくりすすむ。',
+    corners:'ロ　コ　ヨ　エ　ニ\nヨット　ニット　エプロン\nコーヒーとクロワッサン',
+    strokes:'シ　ツ　ソ　ン\nシャツ　レモン　ソーダ\nソファに白いシャツ。',
+    ferry:'フェリーの窓から、\n白い波が見えた。\nやがて、島の灯りが\n一つずつともった。',
     variants:'葛\u{E0100} 葛\u{E0101}　辻\u{E0100} 辻\u{E0101}\n神\u{E0100} 神\u{E0101}　邊\u{E0100} 邊\u{E0101}\n𠮷野　髙橋　山﨑',
     latin:'ocean  office  vessel\n0O  1Il  5S  8B　07:35　¥128.00',
     marks:'「今天有船吗？」\n她说：“有，等潮水上来。”',
@@ -24,6 +28,7 @@
     dense:'海潮　晨雾　预警\n容器　输赢　温馨\n露　馨　麠　靐　龘',
     logo:'boatylab'
   };
+  const shortJapanese=['hiragana','corners','strokes'];
   const controls=['weight','grade','size','leading','tracking'];
   function codepoints(ranges){
     const result=new Set();
@@ -52,8 +57,12 @@
     const target=area.querySelector(':is(#weightView,#gradeView):not([hidden]) p')||field;
     const style=getComputedStyle(target);
     const width=target.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
-    if(sample.value==='kana')return Math.max(20,Math.floor(Math.min(56,innerHeight*.046,width/6.4)));
+    if(sample.value==='kana'||sample.value==='ferry')return Math.max(20,Math.floor(Math.min(56,innerHeight*.046,width/6.4)));
     const fit=(limit,columns)=>Math.max(15,Math.min(limit,Math.floor(width/columns)));
+    if(shortJapanese.includes(sample.value)){
+      const limit=parseFloat(style.maxHeight)-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+      return fit(Number.isFinite(limit)?Math.min(72,Math.floor((limit-4)/(3*1.55))):72,12.25);
+    }
     if(sample.value==='logo')return fit(132,5.5);
     if(sample.value==='harbor')return fit(84,innerWidth<=720?14.25:16);
     return fit(76,15);
@@ -133,6 +142,7 @@
   }
   function update(){
     const text=field.value;
+    field.rows=shortJapanese.includes(sample.value)?3:2;
     let length=0,variants=0;missing=new Map();
     // A variation selector belongs to its immediate base. Textarea offsets use UTF-16.
     for(let offset=0;offset<text.length;){
@@ -158,7 +168,7 @@
     $('#summary').textContent=summary.join('　');
     missingButtons();$('#clear').disabled=$('#copy').disabled=!text;
     // ss01 only affects the first a in the standalone boatylab wordmark.
-    sail.hidden=!/(?:^|[^\p{Script=Latin}\d_])[Bb]oaty[Ll]ab(?![\p{Script=Latin}\d_])/u.test(text);
+    sail.hidden=!/(?:^|[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\d_\u02c6-\u02cb\u02dc\u0300-\u036f])[Bb]oaty[Ll]ab(?![\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\d_\u02c6-\u02cb\u02dc\u0300-\u036f])/u.test(text);
     if(sail.hidden&&enabled(sail))setSail(false);
     $('#resume').hidden=!draft||(sample.value==='own'&&Boolean(text));
     if(area.dataset.mode==='weights')all('#weightView p').forEach(p=>p.textContent=text);
@@ -190,7 +200,8 @@
   function remember(){if(own&&field.value){draft=snapshot();draft.sample='own'}}
   function example(key){
     own=false;sample.value=key;field.value=examples[key];
-    setLayout(key==='kana'||key==='variants',key==='kana');
+    const upright=key==='kana'||key==='ferry';
+    setLayout(upright||key==='variants'||shortJapanese.includes(key),upright);
     field.scrollTop=field.scrollLeft=0;
     setSail(key==='logo');
     if(key==='prose')bodyStyle();

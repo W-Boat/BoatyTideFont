@@ -122,8 +122,9 @@ def substitutions(font):
     if set(rules['legacy']) != PUNCTUATION.keys():
         raise ValueError('Incomplete contextual punctuation')
     counts = {tag: len(rules[tag]) for tag in FORMS}
-    if font['name'].getDebugName(5) == 'Version 3.002' and counts != dict(ccmp=227, locl=8762, vert=290, uvs=14787):
-        raise ValueError(f'Unexpected 3.002 substitutions: {counts}')
+    version = font['name'].getDebugName(5)
+    if version in ('Version 3.002', 'Version 3.003') and counts != dict(ccmp=227, locl=8762, vert=290, uvs=14787):
+        raise ValueError(f'Unexpected {version.removeprefix("Version ")} substitutions: {counts}')
     return rules
 
 

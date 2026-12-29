@@ -32,6 +32,23 @@ def test(root):
     assert abs(f['head'].fontRevision - float(version)) < .00001
     order = f.getGlyphOrder()
     assert order == o.getGlyphOrder() == tw.getGlyphOrder()
+    # The halfwidth kana and spacing voice marks participate in GRAD while
+    # retaining their 500-unit cells. Combining voice marks remain zero-width.
+    cmap = f.getBestCmap()
+    assert len(STANDARD) == details['standard_moving'] == 8105
+    assert all(f['gvar'].variations.get(cmap[cp]) for cp in STANDARD)
+    for cp in range(0xff66, 0xffa0):
+        name = cmap[cp]
+        assert f['hmtx'][name][0] == 500 and f['gvar'].variations.get(name), hex(cp)
+    for cp in (0x3099, 0x309a):
+        assert f['hmtx'][cmap[cp]][0] == 0 and not f['gvar'].variations.get(cmap[cp])
+    for cp in (0x02ca, 0x02cb, 0x02c6, 0x02dc):
+        assert f['hmtx'][cmap[cp]][0] == 412 and not f['gvar'].variations.get(cmap[cp])
+    assert all(f['gvar'].variations.get(cmap[cp]) for cp in (0x0490, 0x0491))
+    hook = cmap[0x64E8]
+    if list(f['glyf'][hook].coordinates[97:100]) == [(444,379),(442,394),(442,362)]:
+        for master in f['gvar'].variations[hook]:
+            assert len({x for x,y in master.coordinates[97:100]}) == 1, 'GRAD hook alignment'
     nonempty = 0
     for n in order:
         g=f['glyf'][n];assert equal(g,o['glyf'][n])and equal(g,tw['glyf'][n]),n
@@ -44,7 +61,9 @@ def test(root):
         buf=hb.Buffer();buf.add_str(txt);buf.guess_segment_properties();hb.shape(font,buf,{'ss01':True});return [(i.codepoint,p.x_advance,p.x_offset,p.y_offset)for i,p in zip(buf.glyph_infos,buf.glyph_positions)]
     samples=[''.join(map(chr,sorted(STANDARD))), ''.join(map(chr, range(0x9FF0, 0xA000))),
              f'Boaty Tide {version} 07:35 office ff fi ss AV ¥128.00 boatylab',
-             'A\u0301i\u0302\u0301q\u0323\u0326','舟汐体 晨雾，岛外的风吹起白帆。','АБВГ ΔΩ Πάρος','あアカな']
+             'A\u0301i\u0302\u0301q\u0323\u0326','舟汐体 晨雾，岛外的风吹起白帆。','АБВГ ΔΩ Πάρος','あアカな',
+              'フェリー ふね ロコヨ シツソン がぱ ㇷ\u309a', ''.join(map(chr, range(0xff66, 0xffa0))),
+              'ㄇㄚˉ ㄇㄚˊ ㄇㄚˇ ㄇㄚˋ ˙ㄇㄚ', 'Ґанок ґрунт ˆ ˜']
     baseline=[shaping(ref,s) for s in samples];assert all(all(g[0] for g in row)for row in baseline)
     total=[];mass=[];flags=ft.FT_LOAD_NO_BITMAP|ft.FT_LOAD_RENDER|ft.FT_LOAD_NO_HINTING
     for v in (-30,-20,-10,0,10,20,30):

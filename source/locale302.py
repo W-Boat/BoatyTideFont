@@ -6,6 +6,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 from fontTools.ttLib.tables import otTables as ot
 from fontTools.otlLib import builder as otb
+from fontTools.unicodedata import script as unicode_script
 from fontdata import HERE
 
 @lru_cache(None)
@@ -48,6 +49,25 @@ def sort_features(table):
             if lang.ReqFeatureIndex != 65535:
                 lang.ReqFeatureIndex = remap[lang.ReqFeatureIndex]
 
+def word_boundaries(font, mapping, spec):
+    # ss01 uses two ignore rules around the wordmark. Include new letters,
+    # combining marks and the phonetic ligatures produced earlier by ccmp.
+    sub = font['GSUB'].table
+    feature, = [r.Feature for r in sub.FeatureList.FeatureRecord if r.FeatureTag == 'ss01']
+    index, = feature.LookupListIndex
+    left, right, _ = sub.LookupList.Lookup[index].SubTable
+    before, after = left.BacktrackCoverage[-1], right.LookAheadCoverage[-1]
+    assert left.Format == right.Format == 3 and before.glyphs == after.glyphs
+    edges = set(before.glyphs)
+    for cp, name in mapping.items():
+        if (0x0300 <= cp <= 0x036f or 0x02c6 <= cp <= 0x02cb or cp == 0x02dc or
+                (chr(cp).isalpha() and unicode_script(chr(cp)) in ('Latn', 'Grek', 'Cyrl'))):
+            edges.add(name)
+    edges.update(n for source, n in spec['ccmp'].items() if set(source.split()) <= edges)
+    before.glyphs = sorted(edges, key=font.getGlyphID)
+    after.glyphs = before.glyphs.copy()
+
+
 def regional(font, spec):
     sub = font['GSUB'].table
     loc = spec['locl']
@@ -82,6 +102,19 @@ def diacritics(font, weight, mapping):
     # The first three classes retain the original anchor positions. The final
     # classes cover the right edge, the midline and the second half of tie bars.
     anchors = json.loads((HERE / 'data' / f'anchors-{weight}.json').read_bytes())
+    # New independent spacing accents share the caron's attachment classes.
+    # Ґ and ґ inherit the stem and advance of Г and г but have a raised arm.
+    for cp, model in ((0x02ca, 0x02c7), (0x02cb, 0x02c7), (0x02c6, 0x02c7),
+                      (0x02dc, 0x02c7), (0x0490, 0x0413), (0x0491, 0x0433)):
+        name = mapping[cp]
+        row = deepcopy(anchors['bases'][mapping[model]])
+        glyph = font['glyf'][name]
+        row[0][1] = glyph.yMax + 52
+        row[1][1] = glyph.yMin - 59
+        row[2][1] = glyph.yMin + 27
+        row[3] = [glyph.xMax - 34, glyph.yMax + 46]
+        row[5][1] = max(row[5][1], glyph.yMax + 49)
+        anchors['bases'][name] = row
     bases = {n: {i:otb.buildAnchor(*a) for i,a in enumerate(row) if a is not None}
              for n,row in anchors['bases'].items()}
     marks = {n: (i,otb.buildAnchor(x,y)) for n,(i,x,y,_,_) in anchors['marks'].items()}
@@ -122,6 +155,7 @@ def apply_layout(font, weight, mapping):
     table.uvsDict = variants()
     font['cmap'].tables.append(table)
     font['OS/2'].ulCodePageRange1 |= 1 << 17
+    word_boundaries(font, mapping, spec)
     regional(font, spec)
     diacritics(font, weight, mapping)
     fb = FontBuilder(font=font)

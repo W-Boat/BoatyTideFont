@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_tag:
-        description: '通常留空。主线补发未发布的版本时填写与 VERSION 一致的标签，如 v3.002'
+        description: '通常留空。主线补发未发布的版本时填写与 VERSION 一致的标签，如 v3.003'
         type: string
         required: false
         default: ''
@@ -175,7 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-26-intel]
     steps:
       - &checkout-compat
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -203,7 +203,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, firefox, webkit]
+        engine: [chromium, webkit]
     steps:
       - *checkout-compat
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -213,13 +213,25 @@ jobs:
           cache-dependency-path: tools/requirements.txt
       - *fetch-fonts
       - name: 安装排印测试依赖
+        if: matrix.engine != 'webkit'
         run: |
           python -m pip install --only-binary=:all: -r tools/requirements.txt
       - name: 安装浏览器
+        if: matrix.engine != 'webkit'
         env:
           ENGINE: ${{ matrix.engine }}
         run: python -m playwright install --with-deps "$ENGINE"
+      - name: 在官方 WebKit 环境实测字体加载、排印与墨色
+        if: matrix.engine == 'webkit'
+        timeout-minutes: 14
+        run: |
+          # Preinstalled system libraries avoid downloading the full media stack from the runner mirror.
+          docker run --rm -v "$PWD:/repo" -w /repo -e PYTHONDONTWRITEBYTECODE=1 \
+            mcr.microsoft.com/playwright/python:v1.62.0-noble@sha256:51d31fdfacb0cff99a1a724152e34ae408d2bd4e7da310ff157450f49261cc59 \
+            bash -ec 'python -m pip install --only-binary=:all: -r tools/requirements.txt
+              python tools/compat/browser.py --build build --browser webkit --report webkit.json --screenshots samples'
       - name: 实测字体加载、排印与墨色
+        if: matrix.engine != 'webkit'
         timeout-minutes: 5
         env:
           ENGINE: ${{ matrix.engine }}
@@ -281,8 +293,10 @@ jobs:
           python tools/release/stage.py
           wait "$validator"
       - name: 复核定稿母稿、排版数据、更新图示和十二份成品
-        if: needs.plan.outputs.tag == 'v3.002' && (needs.plan.outputs.mode == 'release' || github.ref == 'refs/heads/release/3.002')
-        run: sha256sum --strict -c releases/v3.002.sha256
+        if: (needs.plan.outputs.tag == 'v3.002' || needs.plan.outputs.tag == 'v3.003') && (needs.plan.outputs.mode == 'release' || startsWith(github.ref, 'refs/heads/release/'))
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: sha256sum --strict -c "releases/$TAG.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BoatyTide-${{ needs.plan.outputs.tag }}

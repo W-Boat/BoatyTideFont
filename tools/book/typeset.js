@@ -7,6 +7,12 @@ const styles=[
 ];
 const opposite=document.querySelector('.reverse article+article');
 for(const line of document.querySelectorAll('.reverse article:first-child :is(h3,p)'))opposite.append(line.cloneNode(true));
+// Give each region's glyph its own origin, independent of text-run rounding in print.
+for(const row of document.querySelectorAll('.local-forms b')){
+ row.replaceChildren(...Array.from(row.textContent,ch=>{
+  const cell=document.createElement('span');cell.textContent=ch;return cell;
+ }));
+}
 const extensions=/* GROUPS */{};
 for(const [letter,chars] of Object.entries(extensions)){
  const count=[...chars].length;
@@ -63,7 +69,7 @@ for(const [wt,zh,en,comma] of styles){
  const sketch=`<g transform="translate(0 880) scale(1 -1)"><path fill="#091c42" d="${hull}"/><path stroke="#cf462d" stroke-width="4" vector-effect="non-scaling-stroke" d="M620 ${lo}V${hi}"/></g>`;
  document.querySelector('.counter-strip').insertAdjacentHTML('beforeend',`<figure><svg viewBox="0 0 1000 1000">${sketch}</svg><svg class="detail" viewBox="332 204 409 322">${sketch}</svg><figcaption>${wt}　${zh}<strong>${hi-lo} 单位</strong></figcaption></figure>`);
  document.querySelector('.weights').insertAdjacentHTML('beforeend',`<div class="weight" style="--wt:${wt}"><div class="style"><b>${wt}　${zh}</b><span>${en}</span></div><div class="phrase">早班船 <em lang="en">Ferry 07:35</em></div></div>`);
- document.querySelector('.hanrows').insertAdjacentHTML('beforeend',`<div class="hanline" style="--wt:${wt}"><span><em>${wt}</em>${zh}</span><b>水光山色潮汐船露雾馨</b></div>`);
+ document.querySelector('.hanrows').insertAdjacentHTML('beforeend',`<div class="hanline" style="--wt:${wt}"><span><em>${wt}</em>${zh}</span><b>一人山水舟海琴徽囊矗</b></div>`);
  document.querySelector('.punctrow').insertAdjacentHTML('beforeend',`<figure><svg viewBox="0 0 400 450"><path class="guide" d="M0 310H400"/><path transform="translate(-15 310) scale(1 -1)" d="${comma}" fill="#091c42"/></svg><figcaption>${wt}　${zh}</figcaption></figure>`);
 }
 const pages=[...document.querySelectorAll('.page')];

@@ -1,6 +1,6 @@
-# 舟汐体 Boaty Tide 3.002 字体源码
+# 舟汐体 Boaty Tide 3.003 字体源码
 
-`source/masters/` 内的五份 UFOZ 是本版可编辑母稿，均已包含新增字、变体、组合及逐档修改。构建读取母稿、同档 TTX 模板和 `source/data/` 下的排版数据。安装依赖后可离线编译，无需旧版工程、外部字源或中间字稿。`VERSION` 按三位小数写入所有桌面和网页字体。
+`source/masters/` 内的五份 UFOZ 是本版可编辑母稿，包含逐档修改的汉字、假名及横竖排组合。构建读取母稿、同档 TTX 模板和 `source/data/` 下的排版数据。安装依赖后可离线编译，无需旧版工程、外部字源或中间字稿。`VERSION` 按三位小数写入所有桌面和网页字体。发版前需同步更新五份 UFO 的 `versionMajor` 与 `versionMinor`。
 
 ## 构建
 
@@ -45,9 +45,9 @@ python -B -X utf8 source/glyph.py replace 400 '@ja/骨' edits/bone-ja.glif
 - `build.py` 从 GLIF 重建坐标、字形数、水平度量和编码。TTX 中的部分值是模板占位，实际版本、许可、总数和相应范围在编译时更新。`fontdata.py` 管理版本、元数据及 WOFF2 压缩。
 - `locale302.py` 根据各档 GPOS 的特性索引添加锚点，按 `ccmp`、JAN `locl` 及 `vert`、`vrt2` 处理组合和竖排，写入 `cmap` 格式 14 与纵向度量。全角字的纵向原点为 880，步长为 1,000，零宽附标步长为 0。
 - `data/layout.json` 中 `alias` 将可读别名映射为实际字名，`uncoded` 为无编码字清单。`ccmp` 的键由两个以空格分开的字名组成。`uvs` 的键是选择符的十进制码位，值为基字码位和目标字名组成的二元组，`null` 表示默认映射。`grade` 标记参与墨色变化的无编码字形及其参考码位。
-- `data/anchors-*.json` 保存每档附标与六类基字锚点。`data/jp-index.json` 保存日文汉字和异体对应的日文字源编号。`data/sources.json` 记录 3.001 基线、上游版本与 SHA-256。字源编号与成品的 GID 分开使用。
+- `data/anchors-*.json` 保存每档附标与六类基字锚点。`data/jp-index.json` 保存日文汉字和异体对应的日文字源编号。`data/sources.json` 记录上游来源、历史基线和校验值。发布前核对 [3.003 定稿](../releases/v3.003.sha256)。字源编号与成品的 GID 分开使用。
 - `math302.py` 以轮廓构造方式给出 75 个符号。`glyph(400, '∫', 1000)` 返回单个简单二次字形。数学符号的母稿与生成器同步保存，直接修改 GLIF 后如要继续通过逐点比对，应同步更新绘制参数。
-- `grade.py` 在常规档上生成 GRAD 双向控制点偏移，保留水平进宽。端点或中间形态有交叉风险时会减小偏移或保护原稿。`geometry.py` 和 `outline.py` 用于检查方向、交叉和重复点。
+- `grade.py` 在常规档上生成 GRAD 双向控制点偏移，保留水平进宽。对原有偏移会产生交叉的汉字，先保留邻近笔画的间隙，再测试其余点能否移动。半角假名保持 500 单位进宽。`geometry.py` 和 `outline.py` 用于检查方向、交叉和重复点。
 
 ## 完整回归
 
@@ -64,12 +64,12 @@ python -B -X utf8 source/sweep.py build
 
 | 报告 | 核对内容 |
 | --- | --- |
-| `checks.json`、各字重 CSV | 五套母稿、TTF、WOFF2 解码结果的字形及进宽，OpenType Sanitizer、原尺度与 64 倍交叉检测，11 档字号的灰度墨量和五档墨量顺序 |
+| `checks.json`、各字重 CSV | 五套母稿与两种字体格式的字形和进宽，统一汉字字面范围，8,105 字默认及简体中文横竖排，OpenType Sanitizer、两种精度的交叉检测、11 档字号的灰度墨量及五档增重顺序 |
 | `layout.json` | 字距、标点、附标、字形组合、语言特性与原有 `ss01` 的触发边界 |
 | `japanese.json` | 逐文件核实 JIS、CP932、日文常用字、人名用字、假名、组合、默认文种、JAN、竖排及全部变体序列。网页字体先由 OTS 解码 |
 | `math.json` | 用绘制程序重建五档 375 份符号轮廓并与成品逐点比对 |
 | `gradecheck.json` | 默认稿、静态与可变字宽、七个 GRAD 位置的 24 px 实排与栅格化 |
-| `grade-intermediate.json` | 逐个变化字形检查 GRAD 为 ±7.5、±15、±22.5 时的轮廓 |
+| `grade-intermediate.json` | 逐个变化字形检查 GRAD 为 ±7.5、±15、±22.5、±30 时的轮廓，并利用对称线性位移校验全轴矢量墨量递增 |
 
 ### 字表来源和范围
 

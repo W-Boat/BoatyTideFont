@@ -28,7 +28,10 @@ OFFLINE=[
     *('manual/'+name for name in ('BoatyTide.pdf','index.html','inside.webp','narrow.css','pages.css','reader.css','reader.js')),
     *(f'manual/book-{weight}.woff2' for weight in STYLES),
 ]
-PLATES=('tide', 'edits', 'local', 'vertical', 'variants', 'math')
+PLATES={
+    '3.002': ('tide', 'edits', 'local', 'vertical', 'variants', 'math'),
+    '3.003': ('cover', 'chinese', 'hiragana', 'katakana', 'kanji', 'variants', 'vertical', 'weights', 'math', 'grade'),
+}
 NOTICE='\n\n舟汐体采用 SIL Open Font License 1.1。分发字体时请保留版权声明、OFL.txt 和 Unicode-LICENSE.txt。\n'
 NOTES={
     'Update':'''舟汐体  Boaty Tide  ·  更新图示
@@ -40,7 +43,22 @@ NOTES={
 05  异体字与选择符
 06  行内数学符号
 
-附 12 页 PDF 校样。对照图中标有 3.001 的字样来自上一版。''',
+附 12 页 PDF 校样。对照图中标有 3.001 的字样来自上一版。''' if VERSION=='3.002' else '''舟汐体  Boaty Tide  ·  更新图示
+
+01  五档字样
+02  中文的笔画与留白
+03  平假名与浊点
+04  片假名与半角字形
+05  中日地区字形
+06  变体选择符与异体字
+07  日文竖排
+08  五档字重与多语种混排
+09  行内数学符号
+10  可变墨色
+
+前九页使用 300、400、500、600、700 五档静态字库，末页使用可变墨色版。
+附十页矢量 PDF。changes.txt 汇总自 3.001 以来的增改，layout.txt 列出排版映射，refinement.txt 记录最后一轮修订细节。三份索引用制表符分列。
+当前版本仍处于开发预览阶段，可在 https://github.com/W-Boat/BoatyTideFont/issues/new 反馈问题。''',
     'TTF':'''舟汐体  Boaty Tide
 
 300　细体  Light
@@ -138,10 +156,14 @@ def main(release_links=False):
     for kind,paths in FONTS.items():
         pack(kind,{path:(ROOT/'fonts'/path).read_bytes() for path in paths})
     offline(release_links)
-    if VERSION=='3.002':
+    if VERSION in PLATES:
         plates=ROOT/'releases'/('v'+VERSION)
-        images={f'{i:02d}-{name}.png':(plates/(name+'.png')).read_bytes() for i,name in enumerate(PLATES,1)}
-        pack('Update', {**images, f'BoatyTide-{VERSION}.pdf': (plates.parent/f'v{VERSION}.pdf').read_bytes()})
+        images={f'{i:02d}-{name}.png':(plates/(name+'.png')).read_bytes() for i,name in enumerate(PLATES[VERSION],1)}
+        images[f'BoatyTide-{VERSION}.pdf']=(plates.parent/f'v{VERSION}.pdf').read_bytes()
+        if VERSION=='3.003':
+            for name in ('changes.txt','layout.txt','refinement.txt'):
+                images[name]=(plates/name).read_bytes()
+        pack('Update',images)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
