@@ -16,7 +16,7 @@
 
 发版说明放在 [releases/v3.003.md](../releases/v3.003.md)，文件名与新版本对应。3.003 合并两轮更新，按 3.001 至 3.003 的实际差异列出增改字表。[逐项改字索引](../releases/v3.003/changes.txt)列出变动字重与字形编号，[排版索引](../releases/v3.003/layout.txt)列出 24,066 条输入映射。正式发布前会逐字比对草稿与仓库中的发版说明。无需手动打标签或上传本地编译的字体。发布后，先执行 `git pull --ff-only` 取回 GitHub 自动提交的字体和制版结果，再开始下一次改动。
 
-GitHub 并行编译五个字重。每个任务只检出本档母稿，常规档另行并行计算墨色。汇总后，制版、全量轮廓与排版检查、Windows WPF 和 macOS Core Text 绘制、Chromium、Firefox 和 WebKit 的浏览器测试并行进行。全部任务通过后才允许发版。版本和收字数徽章引用同一发行标签下的图片。
+GitHub 并行编译五个字重。每个任务只检出本档母稿，常规档另行并行计算墨色。汇总后，制版、全量轮廓与排版检查、Windows WPF 和 macOS Core Text 绘制、Chromium 和 WebKit 的浏览器测试并行进行。全部任务通过后才允许发版。版本和收字数徽章使用仓库相对路径，制版时按实编字库核对数值。
 
 发布流程先检查远端 `main` 仍指向本次构建的提交，再将成品与字稿保存在同一版本中。候选与正式发布均会核对[本版定稿指纹](../releases/v3.003.sha256)，覆盖五档母稿、排版数据、十二个字体文件、十张更新图示、PDF 校样及索引。每版的 `BoatyTide-Update.zip` 从同版本图示生成。
 
@@ -37,7 +37,7 @@ python -B tools/compat/browser.py --build build --browser chromium
 python -B tools/release/stage.py
 ```
 
-逐字查验、日文排版、数学符号和 GRAD 插值的命令见[完整回归](../source/README.md#完整回归)。如需验证其他浏览器，请安装 Playwright 对应的引擎并把 `--browser` 改为 `firefox` 或 `webkit`。浏览器测试比较两组不同的后备字体，给出实际回退、字形切换、竖排、异体与墨色的结果。系统 API 验证直接从文件加载字体，不向系统安装。
+逐字查验、日文排版、数学符号和 GRAD 插值的命令见[完整回归](../source/README.md#完整回归)。验证 WebKit 时，安装 Playwright 对应的引擎并把 `--browser` 改为 `webkit`。浏览器测试比较两组不同的后备字体，给出实际回退、字形切换、竖排、异体与墨色的结果。系统 API 验证直接从文件加载字体，不向系统安装。
 
 - `catalog` 从五份 TTF 读取 Unicode 映射、进宽和未编码字形。`standard.txt` 是供检索用的《通用规范汉字表》字符清单。
 - `book` 包含 24 页手册的排印源稿和阅读器模板。印刷版和在线版使用相同的轮廓与测量数据。阅读器交互、窄屏排版和纸页样式分别维护在 `manual` 内的 JS 与 CSS 中。

@@ -6,9 +6,9 @@
 **舟汐体（Boaty Tide）是一款基于[思源黑体](https://github.com/adobe-fonts/source-han-sans)改造的开源中文黑体。** 汉字笔端微圆、留白舒展，英文字形圆润，数字等宽。提供五种字重和可变墨色版，可免费商用。
 
 <p align="center">
-  <a href="https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.003"><img alt="当前版本 v3.003" src="https://raw.githubusercontent.com/W-Boat/BoatyTideFont/v3.003/tools/site/badges/version.svg"></a>
+  <a href="https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.003"><img alt="当前版本 v3.003" src="tools/site/badges/version.svg"></a>
   <a href="OFL.txt"><img alt="字体许可 OFL 1.1" src="tools/site/badges/license.svg"></a>
-  <a href="#收字范围"><img alt="收录 21,876 个汉字" src="https://raw.githubusercontent.com/W-Boat/BoatyTideFont/v3.003/tools/site/badges/han.svg"></a>
+  <a href="#收字范围"><img alt="收录 21,876 个汉字" src="tools/site/badges/han.svg"></a>
   <a href="https://w-boat.github.io/BoatyTideFont/"><img alt="官网可用状态" src="https://img.shields.io/website?url=https%3A%2F%2Fw-boat.github.io%2FBoatyTideFont%2F&amp;label=%E5%AE%98%E7%BD%91&amp;up_message=%E5%9C%A8%E7%BA%BF&amp;down_message=%E7%A6%BB%E7%BA%BF&amp;style=flat&amp;labelColor=0a1c41&amp;up_color=174dec&amp;down_color=53647d"></a>
 </p>
 
@@ -36,6 +36,13 @@
   <source media="(max-width: 630px), (min-width: 768px) and (max-width: 940px)" srcset="assets/weights-small.png">
   <img src="assets/weights.png" alt="中英文与数字混排。由上至下为 300 细体、400 常规、500 中等、600 半粗和 700 粗体。">
 </picture></a>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 590px), (min-width: 768px) and (max-width: 854px)" srcset="specimens/Caisangzi-small.svg">
+    <img src="specimens/Caisangzi.svg" alt="古诗词排印">
+  </picture>
+</p>
 
 [![五档字重的中文笔画与留白对照](releases/v3.003/chinese.png)](releases/v3.003.pdf)
 
@@ -108,7 +115,7 @@ JIS X 0213 第一面包含 25 组双码序列。选择日语作为文字语言�
 
 [24 页设计手册](https://w-boat.github.io/BoatyTideFont/manual/)收录五档字重对照、中日文字形、多语种混排和印刷应用示例。
 
-[![手册内页，笔画、字面宽度和留白](manual/inside.webp)](https://w-boat.github.io/BoatyTideFont/manual/#skeleton)
+[![舟汐体设计手册封面](manual/inside.webp)](https://w-boat.github.io/BoatyTideFont/manual/#cover)
 
 [下载手册 PDF](https://w-boat.github.io/BoatyTideFont/manual/BoatyTide.pdf) · [印刷样张与可编辑文稿](https://w-boat.github.io/BoatyTideFont/#download)
 

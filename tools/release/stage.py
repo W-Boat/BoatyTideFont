@@ -54,12 +54,14 @@ def descriptions():
         fixed = len(f.getGlyphOrder()) - moving
     with fitz.open(ROOT/'specimens/Atlas.pdf') as atlas:
         pages = len(atlas)
-    if f'版本 v{VERSION}' not in (ROOT/'tools/site/badges/version.svg').read_text('utf8'):
-        raise ValueError('README badge does not match the built font')
+    readme = (ROOT/'README.md').read_text('utf8')
+    for name, label in [('version', f'版本 v{VERSION}'), ('han', f'汉字 {han:,}')]:
+        src = f'tools/site/badges/{name}.svg'
+        if readme.count(f'src="{src}"') != 1 or f'aria-label="{label}"' not in (ROOT/src).read_text('utf8'):
+            raise ValueError(f'Check the local README badge and its value: {name}')
     update(ROOT/'README.md', [
         (r'(?<=BoatyTideFont/releases)(?:/tag/v\d+\.\d{3})?(?="><img alt="当前版本 )', f'/tag/v{VERSION}', 1),
         (r'(?<=alt="当前版本 v)\d+\.\d{3}(?=")', VERSION, 1),
-        (r'(?<=raw\.githubusercontent\.com/W-Boat/BoatyTideFont/v)\d+\.\d{3}(?=/tools/site/badges/(?:version|han)\.svg")', VERSION, 2),
         (r'(?<=当前字体版本为 \*\*)\d+\.\d{3}(?=\*\*)', VERSION, 1),
         (r'(?<=收录 )[\d,]+(?= 个汉字)', f'{han:,}', 1),
         (r'(?<=其中有 \*\*)[\d,]+(?= 个汉字)', f'{han:,}', 1),

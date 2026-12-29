@@ -136,7 +136,9 @@ section.white{background:#fff}
 .timetable-notes p{font-size:28px;line-height:1.67;margin-top:22px;text-wrap:pretty}
 .languages{left:82px;right:82px;top:207px}
 .languages div{display:grid;grid-template-columns:286px 1fr;align-items:center;height:66px}
-.languages .local-forms b{display:grid;grid-auto-flow:column;grid-auto-columns:1.25em;justify-items:start}
+/* Cached editions have both languages in one div and a single text node per line. */
+.languages .local-forms{height:auto;grid-auto-rows:66px}
+.languages .local-forms b:only-of-type{display:grid;grid-auto-flow:column;grid-auto-columns:1.25em;justify-items:start}
 .languages b{font-size:40px;font-weight:400;line-height:1.35}
 .languages .kana-row b{font-size:51px;color:var(--blue)}
 .languages small{font-size:26px;color:var(--gray)}

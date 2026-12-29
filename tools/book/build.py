@@ -243,9 +243,12 @@ def main():
         pdf = pdf_bytes(result)
         with fitz.open(stream=pdf, filetype='pdf') as doc:
             verify(doc, data, extensions)
-            pix = doc[3].get_pixmap(matrix=fitz.Matrix(4/3, 4/3), alpha=False)
+            pix = doc[0].get_pixmap(matrix=fitz.Matrix(4/3, 4/3), alpha=False)
             image = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
         reader = (SOURCE / 'reader.html').read_text('utf-8').replace('<!-- PAGES -->', result['html'])
+        # Load the layout belonging to this edition even when an earlier stylesheet is cached.
+        for name in ('pages.css', 'narrow.css'):
+            reader = reader.replace(f'href="{name}"', f'href="{name}?v={VERSION}"')
         output = dict(subsets(fonts, result['text']))
         check_local_forms(output['book-400.woff2'])
         output['BoatyTide.pdf'] = pdf
