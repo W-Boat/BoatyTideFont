@@ -115,7 +115,12 @@ def statistics(regular, grade):
     han, extensions = repertoire(regular)
     if grade.getBestCmap() != regular.getBestCmap() or grade.getGlyphOrder() != regular.getGlyphOrder():
         raise ValueError('Mismatched grade character or glyph list')
-    moving = sum(bool(x) for x in grade['gvar'].variations.values())
+    variations = grade['gvar'].variations
+    standard = set((SOURCE.parent / 'catalog/standard.txt').read_text('utf-8-sig').strip())
+    cmap = grade.getBestCmap()
+    if len(standard) != 8105 or not all(variations.get(cmap[ord(c)]) for c in standard):
+        raise ValueError('Incomplete grade coverage for standard Chinese')
+    moving = sum(bool(x) for x in variations.values())
     glyphs = len(regular.getGlyphOrder())
     fixed = glyphs - moving
     if not 0 < moving < glyphs or (VERSION == '3.000' and (moving, fixed) != (21495, 1857)):

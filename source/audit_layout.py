@@ -125,7 +125,8 @@ def context(p):
     rejected = []
     for text in ['a boat bay', 'boat', 'boaty', 'xboatylab', 'myboatylabx', 'boatylabs', 'BoatyLab2',
                  '2BoatyLab', '_boatylab', 'boatyLab_', 'éboatylab', 'boatylabΓ', 'жboatylab',
-                 'boatylab\u0326', 'boatylabboatylab']:
+                 'boatylab\u0326', 'boatylabboatylab', 'Ґboatylab', 'boatylabґ', 'Ђboatylab', 'boatylabЏ',
+                 'əboatylab', 'boatylabέ', 'boatylab\u0324', 'ə\u0301boatylab', 'boatylabɔ\u0300']:
         if p.shape(text, ss01=True) != p.shape(text):
             rejected.append(text)
     counts = [sum(g.name == sail for g in p.shape('boatylab/BoatyLab', s, ss01=True))

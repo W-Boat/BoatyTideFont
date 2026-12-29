@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT/'tools'))
 from catalog.metrics import STYLES, VERSION, repertoire
 
 PACKAGES = [f'downloads/BoatyTide-{kind}.zip' for kind in ('TTF', 'Web', 'Grade', 'Offline')]
-if VERSION == '3.002':
+if VERSION in ('3.002', '3.003'):
     PACKAGES.append('downloads/BoatyTide-Update.zip')
 ATTACHMENTS = [*PACKAGES, 'specimens/Atlas.pdf', 'specimens/Ferry.docx']
 
@@ -43,6 +43,8 @@ def update(path, rules):
 
 
 def descriptions():
+    def mb(path):
+        return f'{(ROOT / path).stat().st_size / 1_000_000:.2f}'
     with TTFont(ROOT/'fonts/grade/BoatyTide-Grade.ttf') as f:
         han, extensions = repertoire(f)
         basic = sum(0x4E00 <= cp <= 0x9FFF for cp in f.getBestCmap())
@@ -62,6 +64,8 @@ def descriptions():
         (r'(?<=收录 )[\d,]+(?= 个汉字)', f'{han:,}', 1),
         (r'(?<=其中有 \*\*)[\d,]+(?= 个汉字)', f'{han:,}', 1),
         (r'[\d,]+(?= 个 Unicode 码位)', f'{points:,}', 1),
+        (r'(?<=每档共 )[\d,]+(?= 个字形)', f'{moving+fixed:,}', 1),
+        (r'(?<=常规 WOFF2 为 )\d+\.\d+(?= MB)', mb('fonts/web/BoatyTide-Regular.woff2'), 1),
         (r'[\d,]+(?= 字来自统一汉字基本区)', f'{basic:,}', 1),
         (r'[\d,]+(?= 字选自\[扩展)', f'{extra:,}', 1),
         (r'[\d,]+(?= 页全字谱)', f'{pages:,}', 1),
@@ -69,6 +73,8 @@ def descriptions():
     update(ROOT/'fonts/README.md', [
         (r'[\d,]+(?= 个字形随轴变化)', f'{moving:,}', 1),
         (r'[\d,]+(?= 个字形保留原轮廓)', f'{fixed:,}', 1),
+        (r'\d+\.\d+(?= MB 的 WOFF2)', mb('fonts/grade/BoatyTide-Grade.woff2'), 1),
+        (r'\d+\.\d+(?= MB 的同版 TTF)', mb('fonts/grade/BoatyTide-Grade.ttf'), 1),
     ])
 
 

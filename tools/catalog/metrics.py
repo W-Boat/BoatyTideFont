@@ -22,6 +22,19 @@ def compatibility_count(font):
     return sum(block(cp).startswith(COMPATIBILITY) for cp in font.getBestCmap())
 
 
+def expected_repertoire(version):
+    """Each edition keeps the counts of the last checked edition or its change."""
+    if version in ('3.000', '3.001'):
+        added = 0 if version == '3.000' else 0x9FFF - 0x9FEF
+        return (23344 + added, 23352 + added, 38, 21249 + added, 196,
+                dict(A=77, B=36, C=44, D=8, E=108), 0)
+    if version in ('3.002', '3.003'):
+        added = 6 if version == '3.003' else 0
+        return (25517 + added, 35761 + added, 57, 21876, 1001,
+                dict(A=309, B=383, C=45, D=33, E=108, F=4, G=2), 421)
+    return None
+
+
 def repertoire(font):
     cmap = font.getBestCmap()
     order = font.getGlyphOrder()
@@ -37,14 +50,9 @@ def repertoire(font):
             extensions.setdefault(group.removeprefix(EXTENSION), []).append(chr(cp))
     baseline = (len(cmap), len(order), len(blocks), han, sum(cp > 0xffff for cp in cmap),
                 {k: len(v) for k, v in extensions.items()}, compatibility_count(font))
-    if VERSION in ('3.000', '3.001', '3.002'):
+    expected = expected_repertoire(VERSION)
+    if expected is not None:
         basic_end = 0x9FEF if VERSION == '3.000' else 0x9FFF
-        added = basic_end - 0x9FEF
-        expected = (23344+added, 23352+added, 38, 21249+added, 196,
-                    dict(A=77, B=36, C=44, D=8, E=108), 0)
-        if VERSION == '3.002':
-            expected = (25517, 35761, 57, 21876, 1001,
-                        dict(A=309, B=383, C=45, D=33, E=108, F=4, G=2), 421)
         if baseline != expected or not all(cp in cmap for cp in range(0x4E00, basic_end+1)):
             raise ValueError(f'Unexpected {VERSION} repertoire: {baseline}')
     return han, {letter: ''.join(chars) for letter, chars in extensions.items()}

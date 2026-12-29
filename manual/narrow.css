@@ -97,7 +97,8 @@
 .flow .languages div{display:block;height:auto;padding:1em 0}
 .flow .languages b{font-size:1.38em;line-height:1.6;display:block;margin-top:.3em;overflow-wrap:anywhere;text-wrap:balance}
 .flow .languages small{font-size:.9em}
-.flow .local-forms b+small{display:block;margin-top:1em}
+.flow .languages .local-forms b{font-size:min(2em,8cqw);letter-spacing:.12em}
+.flow .languages .kana-row b{font-size:min(2em,8cqw);word-break:keep-all}
 .flow .sailname{font-size:16cqw;line-height:1.5;margin:1.2em 0}
 .flow .extensions{display:block}
 .flow .extensions article{display:block;padding:1.2em 0}

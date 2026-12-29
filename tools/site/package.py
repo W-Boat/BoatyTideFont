@@ -28,7 +28,10 @@ OFFLINE=[
     *('manual/'+name for name in ('BoatyTide.pdf','index.html','inside.webp','narrow.css','pages.css','reader.css','reader.js')),
     *(f'manual/book-{weight}.woff2' for weight in STYLES),
 ]
-PLATES=('tide', 'edits', 'local', 'vertical', 'variants', 'math')
+PLATES={
+    '3.002': ('tide', 'edits', 'local', 'vertical', 'variants', 'math'),
+    '3.003': ('cover', 'hiragana', 'katakana', 'kanji', 'vertical', 'weights', 'chinese', 'grade'),
+}
 NOTICE='\n\n舟汐体采用 SIL Open Font License 1.1。分发字体时请保留版权声明、OFL.txt 和 Unicode-LICENSE.txt。\n'
 NOTES={
     'Update':'''舟汐体  Boaty Tide  ·  更新图示
@@ -40,7 +43,18 @@ NOTES={
 05  异体字与选择符
 06  行内数学符号
 
-附 12 页 PDF 校样。对照图中标有 3.001 的字样来自上一版。''',
+附 12 页 PDF 校样。对照图中标有 3.001 的字样来自上一版。''' if VERSION=='3.002' else '''舟汐体  Boaty Tide  ·  更新图示
+
+01  日文试排
+02  平假名收笔
+03  片假名的转角和点画
+04  日语汉字
+05  竖排
+06  五档字重
+07  中文字重与留白
+08  可变墨色
+
+附 PDF 校样和逐项改字索引。对照图中标有 3.002 的字样来自上一版。''',
     'TTF':'''舟汐体  Boaty Tide
 
 300　细体  Light
@@ -138,10 +152,13 @@ def main(release_links=False):
     for kind,paths in FONTS.items():
         pack(kind,{path:(ROOT/'fonts'/path).read_bytes() for path in paths})
     offline(release_links)
-    if VERSION=='3.002':
+    if VERSION in PLATES:
         plates=ROOT/'releases'/('v'+VERSION)
-        images={f'{i:02d}-{name}.png':(plates/(name+'.png')).read_bytes() for i,name in enumerate(PLATES,1)}
-        pack('Update', {**images, f'BoatyTide-{VERSION}.pdf': (plates.parent/f'v{VERSION}.pdf').read_bytes()})
+        images={f'{i:02d}-{name}.png':(plates/(name+'.png')).read_bytes() for i,name in enumerate(PLATES[VERSION],1)}
+        images[f'BoatyTide-{VERSION}.pdf']=(plates.parent/f'v{VERSION}.pdf').read_bytes()
+        if VERSION=='3.003':
+            images['changes.txt']=(plates/'changes.txt').read_bytes()
+        pack('Update',images)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

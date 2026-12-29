@@ -77,6 +77,8 @@ def audit_face(root, report, wt, master):
     require((f['head'].unitsPerEm,f['OS/2'].sxHeight,f['OS/2'].sCapHeight)==(1000,544,720),'metrics')
     require(order == master.order and set(order)-set(cm.values()) == set(layout_data()['uncoded']), 'glyph inventory')
     require(STANDARD<=set(cm) and len(STANDARD)==8105,'standard characters')
+    require((master.info['versionMajor'],master.info['versionMinor']) == tuple(map(int, version.split('.'))),
+            'UFO version differs from release')
     bmp = {cp: name for cp, name in cm.items() if cp < 0xFFFF}
     tables = {(s.platformID, s.platEncID, s.format): s.cmap for s in f['cmap'].tables if s.format != 14}
     require(tables == {(0,3,4): bmp, (0,4,12): cm, (3,1,4): bmp, (3,10,12): cm}, 'cmap coverage')
@@ -96,8 +98,12 @@ def audit_face(root, report, wt, master):
     require(not han & compatibility, 'Han categories overlap')
     gb={ord(s) for a in range(0xb0,0xf8) for b in range(0xa1,0xff) if (s:=bytes((a,b)).decode('gb2312','ignore'))}
     require(len(gb)==6763 and gb<=han and set(range(0x4E00,0xA000))<=han,'Han')
-    require(all(f['hmtx'][cm[cp]][0]==1000 for cp in han | compatibility),'Han widths')
+    require(all(f['hmtx'][cm[cp]][0]==f['vmtx'][cm[cp]][0]==1000 for cp in han | compatibility),'Han widths')
     require(set(range(0x100,0x180))<=set(cm),'Latin Extended A')
+    for page in (1250,1251,1252,1253,1254,1257,1258):
+        chars=bytes(range(32,256)).decode(f'cp{page}','ignore').replace('\x7f','')
+        require(set(map(ord,chars))<=set(cm),('printable code page',page))
+    require(all(f['hmtx'][cm[ord(c)]][0]==412 for c in 'ˉˊˇˋˆ˜'),'spacing accents')
     require(len({f['hmtx'][cm[ord(c)]][0] for c in digits})==1,'tabular figures')
     require(all(f['hmtx'][cm[ord(c)]][0]==1000 for c in '。，、；：！？”“《》『』〈〉（）【】—…‘’'),'CJK widths')
     for a,b in [('Å','Å'),('Ω','Ω')]:require(equal(desc(f,a),desc(f,b)),('equivalence',a,b))
@@ -124,8 +130,16 @@ def audit_face(root, report, wt, master):
     flags=ft.FT_LOAD_NO_HINTING|ft.FT_LOAD_NO_BITMAP|ft.FT_LOAD_RENDER
     for cp in han | compatibility:
         require(face.get_char_index(cp)==f.getGlyphID(cm[cp]),('FreeType',hex(cp)))
-    hf=hb.Font(hb.Face(data));buf=hb.Buffer();buf.add_str(''.join(map(chr,sorted(STANDARD))));buf.guess_segment_properties();hb.shape(hf,buf)
-    require([x.codepoint for x in buf.glyph_infos]==[f.getGlyphID(cm[cp])for cp in sorted(STANDARD)],'8105 mapping')
+    hf=hb.Font(hb.Face(data))
+    text=''.join(map(chr,sorted(STANDARD)))
+    expected=[f.getGlyphID(cm[cp]) for cp in sorted(STANDARD)]
+    for lang in ('und','zh-Hans'):
+        for direction, advance in [('ltr', (1000,0)), ('ttb', (0,-1000))]:
+            buf=hb.Buffer();buf.add_str(text);buf.script='hani';buf.direction=direction;buf.language=lang
+            hb.shape(hf,buf)
+            require([x.codepoint for x in buf.glyph_infos]==expected, ('8105 mapping',lang,direction))
+            require(all((p.x_advance,p.y_advance)==advance for p in buf.glyph_positions),
+                    ('8105 spacing',lang,direction))
     cross, precise, empty, issues, rendered, data_rows = [], [], [], [], [], []
     for idx, n in enumerate(order):
         cp = rev.get(n)
@@ -145,6 +159,9 @@ def audit_face(root, report, wt, master):
                 precise.append(code)
             if clean((g,mt[n]))[0] is not g:issues.append([code,'redundant point'])
             bounds=g.xMin,g.yMin,g.xMax,g.yMax
+            if cp in han:
+                require(0<=g.xMin<g.xMax<=1000 and -120<=g.yMin<g.yMax<=880,
+                        ('Han cell',wt,code,bounds))
             if (lsb!=g.xMin or g.yMin< -f['OS/2'].usWinDescent or g.yMax>f['OS/2'].usWinAscent or
                 g.xMin>=g.xMax or g.yMin>=g.yMax):issues.append([code,'bounds'])
             area=ink(g)

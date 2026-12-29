@@ -35,6 +35,18 @@ fi
 # Only tracked public data and the explicitly listed new release files are allowed.
 incoming=$RUNNER_TEMP/boaty-dist
 if [[ -n $(find "$incoming" -type l -print -quit) ]]; then exit 1; fi
+if [[ $TAG == v3.003 ]]; then
+  # An incomplete artifact must never inherit old files from the checkout.
+  git ls-files -z -- README.md index.html fonts/README.md glyphs/catalog.js \
+    'fonts/ttf/*.ttf' 'fonts/web/*.woff2' 'fonts/grade/*.ttf' 'fonts/grade/*.woff2' \
+    'assets/*.png' 'assets/*.svg' 'assets/*.woff2' assets/coverage.js assets/outlines.js \
+    'manual/book-*.woff2' manual/index.html manual/inside.webp manual/BoatyTide.pdf \
+    'specimens/*.pdf' 'specimens/*.svg' 'specimens/*.docx' 'downloads/BoatyTide-*.zip' \
+    downloads/SHA256SUMS.txt 'tools/site/buttons/*.svg' 'tools/site/badges/*.svg' \
+    | LC_ALL=C sort -z > "$RUNNER_TEMP/boaty-expected"
+  find "$incoming" -type f -printf '%P\0' | LC_ALL=C sort -z > "$RUNNER_TEMP/boaty-received"
+  cmp "$RUNNER_TEMP/boaty-expected" "$RUNNER_TEMP/boaty-received"
+fi
 while IFS= read -r -d '' path; do
   rel=${path#"$incoming"/}
   case "$rel" in
@@ -44,7 +56,7 @@ while IFS= read -r -d '' path; do
     manual/book-*.woff2|specimens/*.pdf|specimens/*.svg|specimens/*.docx|tools/site/buttons/*.svg|tools/site/badges/*.svg) ;;
     *) echo "Unexpected build output $rel" >&2; exit 1 ;;
   esac
-  if [[ $rel != downloads/SHA256SUMS.txt && ! ( $TAG == v3.002 && $rel == downloads/BoatyTide-Update.zip ) ]]; then
+  if [[ $rel != downloads/SHA256SUMS.txt && ! ( ( $TAG == v3.002 || $TAG == v3.003 ) && $rel == downloads/BoatyTide-Update.zip ) ]]; then
     git ls-files --error-unmatch -- "$rel" >/dev/null
   fi
   cp -- "$path" "$rel"
@@ -52,17 +64,37 @@ while IFS= read -r -d '' path; do
 done < <(find "$incoming" -type f -print0)
 
 assets=(downloads/BoatyTide-{TTF,Web,Grade,Offline}.zip)
-if [[ $TAG == v3.002 ]]; then
+if [[ $TAG == v3.003 ]]; then
+  # Check the full inventory before interpreting paths in the checksum file.
+  python3 - "$TAG" <<'PY'
+from pathlib import Path
+import re, sys
+tag = sys.argv[1]
+files = {'OFL.txt', 'Unicode-LICENSE.txt', 'VERSION', f'releases/{tag}.pdf',
+         f'releases/{tag}.md', f'releases/{tag}/changes.txt'}
+for path in ('source/data/*.json', 'source/masters/*.ttx', 'source/masters/*.ufoz',
+             'fonts/ttf/*.ttf', 'fonts/web/*.woff2', 'fonts/grade/*.ttf', 'fonts/grade/*.woff2'):
+    files.update(p.as_posix() for p in Path('.').glob(path))
+files.update(f'releases/{tag}/{name}.png' for name in
+             ('cover', 'hiragana', 'katakana', 'kanji', 'vertical', 'weights', 'chinese', 'grade'))
+rows = Path(f'releases/{tag}.sha256').read_text('ascii').splitlines()
+if (len(rows) != len(files) or not all(re.fullmatch(r'[0-9a-f]{64}  [\w./-]+', row) for row in rows)
+        or {row[66:] for row in rows} != files):
+    sys.exit('Release inventory is incomplete or contains unexpected paths')
+PY
+fi
+if [[ $TAG == v3.002 || $TAG == v3.003 ]]; then
   sha256sum --strict -c "releases/$TAG.sha256"
   assets+=(downloads/BoatyTide-Update.zip)
 fi
 assets+=(specimens/Atlas.pdf specimens/Ferry.docx downloads/SHA256SUMS.txt)
 for path in "${assets[@]}"; do [[ -s "$incoming/$path" ]]; done
-[[ $(wc -l < downloads/SHA256SUMS.txt) -eq $((${#assets[@]} - 1)) ]]
+expected=("${assets[@]:0:${#assets[@]}-1}")
+diff -u <(printf '%s\n' "${expected[@]##*/}" | sort) <(cut -c67- downloads/SHA256SUMS.txt | sort)
 verify=$RUNNER_TEMP/boaty-verify
 mkdir -p "$verify"
 cp -- "${assets[@]}" "$verify/"
-(cd "$verify" && sha256sum -c SHA256SUMS.txt)
+(cd "$verify" && sha256sum --strict -c SHA256SUMS.txt)
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 if ! git diff --cached --quiet; then
@@ -77,12 +109,14 @@ if [[ $target != refs/heads/main ]]; then
 fi
 gh release create "$TAG" "${assets[@]}" --repo "$repo" --draft --target "$commit" \
   --title "舟汐体 ${TAG#v} · Boaty Tide" --notes-file "$notes"
-gh release view "$TAG" --repo "$repo" --json body,isDraft,targetCommitish > "$verify/draft.json"
-python3 - "$verify/draft.json" "$notes" "$commit" <<'PY'
+gh release view "$TAG" --repo "$repo" --json body,isDraft,targetCommitish,assets > "$verify/draft.json"
+python3 - "$verify/draft.json" "$notes" "$commit" "${assets[@]}" <<'PY'
 import json, sys
 from pathlib import Path
-draft, notes, commit = sys.argv[1:]
+draft, notes, commit, *assets = sys.argv[1:]
 data = json.loads(Path(draft).read_bytes())
+if sorted(a['name'] for a in data['assets']) != sorted(Path(p).name for p in assets):
+    sys.exit('Draft asset list differs from the verified release')
 if not data['isDraft'] or data['targetCommitish'] != commit:
     sys.exit('Unexpected release target or publication state')
 if data['body'].replace('\r\n', '\n').rstrip('\n') != Path(notes).read_text('utf-8').rstrip('\n'):
@@ -91,6 +125,11 @@ PY
 download="$RUNNER_TEMP/boaty-download"
 gh release download "$TAG" --repo "$repo" --dir "$download"
 for path in "${assets[@]}"; do cmp -- "$path" "$download/${path##*/}"; done
-(cd "$download" && sha256sum -c SHA256SUMS.txt)
+(cd "$download" && sha256sum --strict -c SHA256SUMS.txt)
+refs=$(git ls-remote origin "$target" "refs/tags/$TAG")
+[[ $refs == "$commit"$'\t'"$target" ]] || {
+  echo 'The branch or release tag changed during draft verification.' >&2
+  exit 1
+}
 gh release edit "$TAG" --repo "$repo" --draft=false --latest --target "$commit"
 echo "Published [$TAG](https://github.com/$repo/releases/tag/$TAG) from $commit" >> "$GITHUB_STEP_SUMMARY"

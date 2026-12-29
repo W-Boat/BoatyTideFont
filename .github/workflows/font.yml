@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_tag:
-        description: '通常留空。主线补发未发布的版本时填写与 VERSION 一致的标签，如 v3.002'
+        description: '通常留空。主线补发未发布的版本时填写与 VERSION 一致的标签，如 v3.003'
         type: string
         required: false
         default: ''
@@ -281,8 +281,10 @@ jobs:
           python tools/release/stage.py
           wait "$validator"
       - name: 复核定稿母稿、排版数据、更新图示和十二份成品
-        if: needs.plan.outputs.tag == 'v3.002' && (needs.plan.outputs.mode == 'release' || github.ref == 'refs/heads/release/3.002')
-        run: sha256sum --strict -c releases/v3.002.sha256
+        if: (needs.plan.outputs.tag == 'v3.002' || needs.plan.outputs.tag == 'v3.003') && (needs.plan.outputs.mode == 'release' || startsWith(github.ref, 'refs/heads/release/'))
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: sha256sum --strict -c "releases/$TAG.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BoatyTide-${{ needs.plan.outputs.tag }}

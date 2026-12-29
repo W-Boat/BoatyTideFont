@@ -7,6 +7,7 @@ import json
 import time
 
 import numpy as np
+import shapely as geos
 from fontTools.ttLib import TTFont
 from fontTools.fontBuilder import FontBuilder
 from fontTools.otlLib.builder import buildStatTable
@@ -14,7 +15,7 @@ from fontTools.ttLib.tables.TupleVariation import TupleVariation
 
 from fontdata import STANDARD, is_han, set_metadata, webfont
 from geometry import safe,ink,clean
-from outline import clear
+from outline import clear, lines
 from locale302 import data as layout_data
 
 def normals(g):
@@ -51,14 +52,99 @@ def collapse_near_contacts(g,p,normal):
     q=p[tiny];diff=p[:,None,:]-q[None,:,:];m=np.min(np.sum(diff**2,axis=2),axis=1)
     return normal*np.clip((np.sqrt(m)-16)/38,0,1)[:,None]
 
+def contact_normals(g, p, normal, *, conservative=False):
+    """Hold both sides of narrow openings still, including within the same contour."""
+    rings = lines(g)
+    # Flatten to the same tolerance as the intersection test. An index on the
+    # individual segments also finds a return stroke close to its own stem.
+    xy, ring = geos.get_coordinates(rings, return_index=True)
+    index = np.flatnonzero(ring[:-1] == ring[1:])
+    start, end = xy[index], xy[index + 1]
+    segments = geos.linestrings(np.stack([start, end], axis=1))
+    i, j = geos.STRtree(segments).query(segments, predicate='dwithin', distance=12)
+    arc = np.cumsum(np.r_[0., np.hypot(*np.diff(xy,axis=0).T)])
+    # Ignore consecutive edges on the same side of a stroke. Measure along
+    # the shorter of the two paths around a closed contour.
+    a, b = index[i], index[j]
+    gap = arc[b] - arc[a + 1]
+    back = geos.length(rings)[ring[a]] - (arc[b + 1] - arc[a])
+    threshold = 14 if conservative else 21
+    use = (i < j) & ((ring[a] != ring[b]) | (np.minimum(gap, back) > threshold))
+    if not use.any():
+        return normal
+    touched = np.unique(np.concatenate([i[use], j[use]]))
+    # Include both end points of each long segment, even at a T junction.
+    q = np.concatenate([start[touched], end[touched]])
+    distance = np.min(np.sum((p[:,None,:]-q[None,:,:])**2, axis=2), axis=1)
+    limit = 60 if conservative else 23
+    return normal * np.clip((np.sqrt(distance)-limit)/42, 0, 1)[:,None]
+
+
+def protect_rings(g, p, d):
+    """Keep an entire contour still when a tight return survives local protection."""
+    h = copy(g)
+    h.coordinates = g.coordinates.copy()
+    dest = np.frombuffer(h.coordinates._a, np.float64).reshape(-1, 2)
+    ends = np.asarray(g.endPtsOfContours)
+    keep = np.ones(len(ends), dtype=bool)
+    i, j = np.triu_indices(len(ends), 1)
+    for offset in (d, -d, np.floor(.5 + d/2), np.floor(.5 - d/2)):
+        for scale in (1, 64):
+            dest[:] = (p + offset) * scale
+            rings = lines(h)
+            contact = geos.intersects(rings[i], rings[j])
+            keep[i[contact]] = keep[j[contact]] = False
+            keep &= geos.is_simple(rings)
+    d[~np.repeat(keep, np.diff(np.r_[-1, ends]))] = 0
+
+
+def align_return(cp, p, d):
+    # At the return into the vertical of 擨, different horizontal shifts
+    # can pull a tiny loop across the stem near +30. Keep the original
+    # two-unit tangent offset and move the join with the straight edge.
+    if cp == 0x64E8 and np.array_equal(p[97:100], [(444,379),(442,394),(442,362)]):
+        d[97:99,0] = d[99,0]
+
+
+def local_grade(g, p, base_normal, cp, attempt=0):
+    # Used only for Han forms which cannot safely move as a whole. Reduce
+    # the travel at close joins and test fractional positions before accepting.
+    normal = contact_normals(g, p, base_normal, conservative=attempt == 1)
+    for level in (3, 2, 1):
+        d = np.rint(normal * level).astype(int)
+        if attempt == 2:
+            protect_rings(g, p, d)
+        align_return(cp, p, d)
+        if not d.any() or not shift(g, p, d):
+            continue
+        h = copy(g)
+        h.coordinates = g.coordinates.copy()
+        dst = np.frombuffer(h.coordinates._a, np.float64).reshape(-1,2)
+        masses = []
+        for step in range(-4,5):
+            dst[:] = (p * 4 + d * step) * 64
+            if not clear(h):
+                break
+            masses.append(ink(h) / (256 ** 2))
+        if len(masses) != 9 or any(a >= b for a, b in zip(masses, masses[1:])):
+            continue
+        lo, hi = masses[0]/masses[4], masses[8]/masses[4]
+        if .79 < lo < .995 and 1.005 < hi < 1.21:
+            return d, int(np.max(np.abs(d))), [round(lo,5),round(hi,5)]
+    if attempt < 2:
+        return local_grade(g, p, base_normal, cp, attempt + 1)
+    return None
+
+
 def graded(g,cp):
     p,normal=normals(g);budget=4 if len(p)<330 else 3
     if not (is_han(cp) or 0xf900 <= cp <= 0xfaff):budget=3
     for level in range(budget,0,-1):
         if level==budget-1:normal=collapse_near_contacts(g,p,normal)
         d=np.rint(normal*level).astype(int)
+        align_return(cp, p, d)
         # Keep close neighbors at their existing distance on narrow characters.
-        if cp<0x3400:
+        if cp<0x3400 or 0xff66<=cp<=0xff9f:
             d[:,0]=np.where((p[:,0]<g.xMin+10)|(p[:,0]>g.xMax-10),0,d[:,0])
         if not d.any() or not shift(g,p,d):continue
         base=ink(g);end=[]
@@ -67,15 +153,17 @@ def graded(g,cp):
             end.append(ink(h))
         if 0<end[0]<base<end[1] and end[0]>.79*base and end[1]<1.21*base:
             return d,level,[round(end[0]/base,5),round(end[1]/base,5)]
-    return None
+    return local_grade(g, p, normal, cp) if is_han(cp) or 0x2f00 <= cp <= 0x2fd5 else None
 
 
 def flexible(cp):
     # Preserve anchors, combining marks, tabular rulings, fixed-size icons and
     # punctuation. Latin kerning is frozen, so constrain the body of each letter.
+    if cp in (0x02c6, 0x02ca, 0x02cb, 0x02dc):
+        return False
     return (is_han(cp) or 0xf900 <= cp <= 0xfaff or (0x20 <= cp < 0x2460 and chr(cp).isalnum())
             or (0x3041 <= cp <= 0x312F and cp not in (0x3099,0x309a))
-            or 0x31f0 <= cp <= 0x31ff or 0x1b000 <= cp <= 0x1b16f)
+            or 0x31f0 <= cp <= 0x31ff or 0xff66 <= cp <= 0xff9f or 0x1b000 <= cp <= 0x1b16f)
 
 
 def setup_axis(font, version, variations):

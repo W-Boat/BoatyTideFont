@@ -96,13 +96,18 @@ def verify(doc, counts, extensions):
             assert len(units) == len(marks) == 3 and units[0] > units[1] > units[2] > 0
             for mark, value in zip(marks, units, strict=True):
                 assert abs(mark.width * 60 / mark.height - value) <= .51
+        if number == 7:
+            assert compact.count('一人山水舟海琴徽囊矗') == 5 and '琴徽囊看「琴」' in compact
+            rows = [(s['font'], chr(c)) for s in page.get_texttrace() if s['size'] > 60
+                    for c, gid, *_ in s['chars'] if gid > 0 and chr(c) in '琴徽囊矗']
+            assert rows == [(font, ch) for font in styles for ch in '琴徽囊矗'], rows
         if number == 8:
             sizes = [next(size for text, _, size in spans if text.startswith(prefix))
                      for prefix in ('海边放映', 'Cinema by the Sea', '白沙岛南岸', '黄昏时')]
             assert [round(x / sizes[-1], 2) for x in sizes] == [4, 2, 1.5, 1]
         if number == 9:
             assert all(k in compact for k in ('GRAD', '400', '−30', '+30', counts['MOVING']+'个字形',
-                                              counts['FIXED']+'个保留')), compact
+                                              '8,105个规范汉字', counts['FIXED']+'个字形保留')), compact
         if number == 12:
             kerned, plain = [rect for text, rect, _ in spans if text == '「早班船」《海上来信》']
             assert abs(kerned.x0 - plain.x0) < .1 and kerned.width < plain.width
@@ -114,11 +119,16 @@ def verify(doc, counts, extensions):
         if number == 14:
             # The Japanese form of 令 can map back to compatibility U+F9A8 in a PDF glyph trace.
             pair = LOCAL_FORMS
-            assert compact.count(pair) == 2
-            forms = [(normalize('NFC', chr(c)), gid) for s in page.get_texttrace() for c, gid, *_ in s['chars']
+            assert compact.count(pair) == 2 and all(k in compact for k in (
+                'あかふしれんロコヨエニシツソン', 'ざぶざぶぽつぽつダイビング', 'フェリーの窓から、白い波が見えた。',
+                'Biểnxanh', 'Київ', 'Ґанок', 'Θάλασσα', 'ㄓㄡ', 'ㄇㄚˊㄇㄚˇㄇㄚˋ', 'ￜ'
+            )), compact
+            forms = [(normalize('NFC', chr(c)), gid, s['font'], s['size'], origin[0])
+                     for s in page.get_texttrace() for c, gid, origin, *_ in s['chars']
                      if normalize('NFC', chr(c)) in pair]
-            assert ''.join(c for c, _ in forms) == pair * 2
-            assert all(a[1] != b[1] and min(a[1], b[1]) > 0 for a, b in zip(forms[:len(pair)], forms[len(pair):], strict=True))
+            assert ''.join(f[0] for f in forms) == pair * 2
+            for a, b in zip(forms[:len(pair)], forms[len(pair):], strict=True):
+                assert a[1] != b[1] and min(a[1], b[1]) > 0 and a[2:4] == b[2:4] and abs(a[4]-b[4]) < .1, (a, b)
         if number == 15:
             assert compact.count('bo\ue000tylab') == 2
         if number == 16:
