@@ -1,9 +1,21 @@
-@font-face {
-  font-family: "Boaty Tide Grade";
-  src: url("./BoatyTide-Grade.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+/* Use compressed Grade in Gecko and Blink. WebKitGTK can stall on this WOFF2
+   without ever requesting a second source. Give it only the matching TTF. */
+@supports (-moz-appearance: none) or (-webkit-app-region: drag) {
+  @font-face {
+    font-family: "Boaty Tide Grade";
+    font-weight: 400;
+    src: url("./BoatyTide-Grade.woff2") format("woff2"),
+         url("./BoatyTide-Grade.ttf") format("truetype");
+    font-display: swap;
+  }
+}
+@supports not ((-moz-appearance: none) or (-webkit-app-region: drag)) {
+  @font-face {
+    font-family: "Boaty Tide Grade";
+    font-weight: 400;
+    src: url("./BoatyTide-Grade.ttf") format("truetype");
+    font-display: swap;
+  }
 }
 .boaty-grade {
   font-family: "Boaty Tide Grade", sans-serif;

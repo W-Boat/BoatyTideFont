@@ -10,6 +10,8 @@ from pathlib import Path
 
 import fitz
 from fontTools import subset
+from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
 from PIL import Image
@@ -17,7 +19,7 @@ from playwright.sync_api import sync_playwright
 
 SOURCE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SOURCE.parent))
-from catalog.metrics import ROOT, STYLES, VERSION, repertoire
+from catalog.metrics import ROOT, STYLES, VERSION, compatibility_count, repertoire
 
 SITE = ROOT / 'manual'
 
@@ -26,6 +28,36 @@ def outline(glyphs, name):
     pen = SVGPathPen(glyphs)
     glyphs[name].draw(pen)
     return pen.getCommands()
+
+
+def water_samples(font):
+    """Locate the rising stroke geometrically, independent of glyph contour order."""
+    glyphs = font.getGlyphSet()
+    rows = []
+    for ch in '汐海漪':
+        name = font.getBestCmap()[ord(ch)]
+        pen = DecomposingRecordingPen(glyphs)
+        glyphs[name].draw(pen)
+        strokes = []
+        for method, args in pen.value:
+            if method == 'moveTo':
+                bounds, path = BoundsPen(None), SVGPathPen(None)
+            for target in (bounds, path):
+                getattr(target, method)(*args)
+            if method == 'closePath':
+                left, bottom, right, top = bounds.bounds
+                if right < 350 and bottom < 50 and 200 < top < 380:
+                    strokes.append((left, right, path.getCommands()))
+        if len(strokes) != 1:
+            raise ValueError(f'Expected one rising stroke in {ch}, found {len(strokes)}')
+        left, right, stroke = strokes[0]
+        span = round(right-left)
+        rows.append(f'<figure><svg viewBox="0 0 1000 1070" role="img" aria-label="{ch}">'
+                    f'<g transform="translate(0 880) scale(1 -1)"><path d="{outline(glyphs, name)}"/>'
+                    f'<path class="rise" d="{stroke}"/></g>'
+                    f'<path class="width-mark" d="M{left} 980v60m0-30H{right}m0-30v60"/></svg>'
+                    f'<figcaption>{ch}<b>{span} 单位</b></figcaption></figure>')
+    return ''.join(rows)
 
 
 def sea(mode):
@@ -42,7 +74,7 @@ def sea(mode):
         [-60, 897, 302, 864, 532, 918, 883, 883, 1234, 848, 1482, 795, 1580, 845, 1629, 870, 1664, 879, 1700, 868],
     ]
     lines = ['<svg viewBox="0 0 1600 876" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">',
-             '<circle cx="1240" cy="348" r="141" fill="#ff572f"/>']
+             f'<circle cx="1240" cy="348" r="{177 if mode == "cover" else 141}" fill="#ff572f"/>']
     for i in range(50):
         t, u = i / 49, 1-i / 49
         pts = [u**3*a + 3*u*u*t*b + 3*u*t*t*c + t**3*d for a, b, c, d in zip(*curves)]
@@ -89,16 +121,18 @@ def statistics(regular, grade):
     if not 0 < moving < glyphs or (VERSION == '3.000' and (moving, fixed) != (21495, 1857)):
         raise ValueError('Unexpected grade counts')
     chars = ''.join(extensions.values())
-    counts = dict(CODES=len(regular.getBestCmap()), GLYPHS=glyphs, HAN=han,
+    counts = dict(CODES=len(regular.getBestCmap()), GLYPHS=glyphs, HAN=han, COMPAT=compatibility_count(regular),
                   MOVING=moving, FIXED=fixed, EXTENSIONS=len(chars),
                   SUPPLEMENTARY=sum(ord(c) > 0xffff for c in chars))
-    return {key: f'{value:,}' for key, value in counts.items()}, extensions
+    return {key: f'{value:,}' for key, value in counts.items()} | {'VERSION': VERSION}, extensions
 
 
 def context(fonts, grade):
     cm = fonts[400].getBestCmap()
     data, extensions = statistics(fonts[400], grade)
-    data.update(WAVE=sea('cover'), BLUE=sea('leaf'), NIGHT=sea('back'), GRADES=grade_samples(grade))
+    data.update(WAVE=sea('cover'), BLUE=sea('leaf'), NIGHT=sea('back'), GRADES=grade_samples(grade),
+                WATER=water_samples(fonts[700]),
+                RANGE=f'{next(iter(extensions))} 至 {next(reversed(extensions))}')
     for weight, font in fonts.items():
         if font.getBestCmap() != cm:
             raise ValueError(f'Mismatched cmap at {weight}')
@@ -192,7 +226,7 @@ def subsets(fonts, text):
 
 
 def main():
-    from check import verify
+    from check import check_local_forms, verify
 
     with ExitStack() as stack:
         def open_font(name):
@@ -208,6 +242,7 @@ def main():
             image = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
         reader = (SOURCE / 'reader.html').read_text('utf-8').replace('<!-- PAGES -->', result['html'])
         output = dict(subsets(fonts, result['text']))
+        check_local_forms(output['book-400.woff2'])
         output['BoatyTide.pdf'] = pdf
         output['index.html'] = reader.encode('utf-8')
         for name, blob in output.items():

@@ -18,7 +18,7 @@ def run(root):
             dest[:]=(p+step*x)*4
             if not clear(h):
                 dest[:]=(p+step*x)*64
-                if not clear(h):issues.append([n,rev[n],x*30])
+                if not clear(h):issues.append([n,rev.get(n),x*30])
         del gly.glyphs[n];del dv[n]
     report=dict(sha256=sha256(src.read_bytes()).hexdigest(),variable_glyphs=count,grades=[v*30 for v in pts],interior_shapes_tested=count*len(pts),issues=issues)
     (root/'校验/grade-intermediate.json').write_text(json.dumps(report,indent=2),'utf8');print(count,len(issues),issues[:10]);assert not issues

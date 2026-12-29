@@ -6,56 +6,70 @@
 .flow section.page:not(.night,.mist,.white,.bay,.reverse,#cover){padding-inline:1cqw;background:transparent;color:var(--reader-ink,#091c42);--gray:var(--reader-soft,#455970);--blue:var(--reader-blue,#164bf0)}
 .flow :is(.main-title,.deck,.abs,.toc,.counts,.weights,.drawing,.counter-strip,.water,.hanrows,.dense,.complex,.grades,.plate,.alphabet,.punctrow){position:static;inset:auto;width:auto;height:auto}
 .flow :is(.main-title,.contents-title,.reverse h2){font-size:clamp(26px,7.6cqw,42px);letter-spacing:-.02em;line-height:1.35;margin-bottom:.65em}
-.flow :is(.deck,.contents-intro,.dense p,.water p,.drawing .labels p,.complex p,.quote span,.details,.plate figcaption,.alphabet .phrasebox p,.quotes span,.figure-cols p,.sail-split p,.reading-right p,.market .pick,.reverse p,.usage p){font-size:1em;line-height:1.72}
+.flow :is(.deck,.preface p,.dense p,.water-note,.drawing .labels p,.scale-note,.details,.plate figcaption,.alphabet .phrasebox p,.quotes span,.figure-cols p,.sail-split p,.reading-right p,.market .pick,.reverse p,.usage p){font-size:1em;line-height:1.72}
+.flow .main-title,.flow .deck,.flow .complex span{text-wrap:balance}
+.flow .main-title em,.flow .complex em{white-space:nowrap}
 .flow .deck{margin-bottom:1.6em}
-.flow :is(.details,.dense) br{display:none}
-.flow :is(.drawing .labels b,.water h3,.figure-cols span,.sail-split h3,.extensions h3,.reverse h3,.usage h3){font-size:1.18em;line-height:1.45;margin:0 0 .5em}
-.flow :is(.water,.complex,.plate,.figure-cols,.sail-split,.usage){display:grid;grid-template-columns:1fr;gap:1.8em}
-.flow :is(.usage article,.figure-cols div,.sail-split,.plate figcaption){padding-top:1em}
+.flow :is(.details,.dense,.water-note) br{display:none}
+.flow :is(.drawing .labels b,.toc h3,.sail-split h3,.extensions h3,.reverse h3,.usage h3){font-size:1.18em;line-height:1.45;margin:0 0 .5em}
+.flow :is(.plate,.figure-cols,.sail-split,.usage){display:grid;grid-template-columns:1fr;gap:1.8em}
+.flow :is(.usage article,.sail-split,.plate figcaption){padding-top:1em}
 
 /* The tide stays at the foot of the cover and colophon. */
 .flow section:is(#cover,#colophon){height:114cqw;overflow:hidden}
+.flow section#colophon{height:130cqw}
 .flow #cover .wave-area,.flow .back .wave-area{inset:auto 0 0;height:62.22cqw}
-.flow #cover :is(h1,.roman,.label,.sail),.flow .back .abs{position:absolute}
-.flow #cover h1{top:11cqw;left:5cqw;font-size:26cqw}
-.flow #cover .roman{top:43cqw;left:6cqw;font-size:9cqw}
-.flow #cover .label{top:62cqw;left:6cqw;font-size:5cqw}
+.flow #cover :is(h1,.roman,.label,.sail,.credit),.flow .back .abs{position:absolute}
+.flow #cover h1{top:21cqw;left:5cqw;font-size:27cqw}
+.flow #cover .roman{top:53cqw;left:6cqw;font-size:9.5cqw}
+.flow #cover .label,.flow #cover .credit{top:6cqw;font-size:4.5cqw}
+.flow #cover .label{left:6cqw}
+.flow #cover .credit{right:6cqw}
 .flow #cover .sail{top:78.8cqw;left:59cqw;font-size:6cqw}
 @container(max-width:480px){
   .flow .wave-area path:nth-of-type(2n+3){display:none}
+  .flow #water .main-title em{display:block}
 }
 .flow .backtitle{top:10cqw;left:6cqw;font-size:17cqw}
 .flow .backmiddle{top:34cqw;left:6cqw;font-size:3.85cqw}
-.flow .backfoot{top:56cqw;left:6cqw;font-size:clamp(13px,3.7cqw,20px)}
-.flow .contents-intro br{display:none}
-.flow .counts{gap:1em;margin:1.25em 0 1.7em;justify-content:space-between}
+.flow .backfoot{top:50cqw;left:6cqw;font-size:clamp(12px,3.7cqw,20px)}
+.flow .preface{position:static;width:auto;padding:6cqw}
+.flow .preface p{margin-top:.8em}
+.flow .counts{gap:2.4em;margin:1.5em 0 0}
 .flow .counts b{font-size:1.46em}
 .flow .counts span{margin-top:.2em;font-size:.88em}
+.flow .toc{display:block}
+.flow .toc>div{margin-top:1.7em}
 .flow .toc a{grid-template-columns:2.2em auto;gap:.6em;min-height:2.7em;height:auto;font-size:1em}
 .flow .toc a b{font-size:1em}
 .flow .weight,.flow .hanline{display:block;height:auto;padding:1em 0}
 .flow .weight .style{display:flex;align-items:baseline;gap:1em;font-size:1em;margin-bottom:.6em}
 .flow .weight .style span,.flow .hanline span{font-size:1em}
-.flow .weight .phrase{font-size:9.2cqw}
+.flow .weight .phrase{font-size:9.5cqw}
 .flow .drawing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4cqw}
 .flow .drawing figure,.flow .drawing figure>svg,.flow .plate figure{width:100%;height:auto}
 .flow .drawing figcaption,.flow .punctrow figcaption{font-size:.9em;margin-top:.5em}
 .flow .drawing .labels{grid-column:span 2;width:100%;margin:1em 0 0;gap:1.4em}
+.flow .drawing .labels small{font-size:.87em}
 .flow .counter-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6em 1em}
 .flow .counter-strip .detail{margin-top:.5em}
 .flow .counter-strip svg:not(.detail) path[fill],.flow .plate path[fill]{fill:currentColor}
 .flow .counter-strip figcaption{font-size:.95em;margin-top:.75em}
 .flow .counter-strip strong{font-size:1.2em}
-.flow .water article{display:grid;grid-template-columns:33% 1fr;column-gap:1em}
-.flow .water strong{grid-row:span 2;font-size:27cqw;margin:0;align-self:center}
+.flow .water{gap:3cqw;margin:2em 0}
+.flow .water figcaption{display:block;text-align:center;font-size:4.3cqw;margin-top:.75em}
+.flow .water figcaption b{display:block;font-size:.92em;margin-top:.4em}
+.flow .water-key{font-size:.88em;margin-top:1em}
 .flow .hanline b{display:block;font-size:8.6cqw;letter-spacing:.1em;margin-top:.35em}
 .flow .dense{display:block;padding-top:1.2em}
 .flow .dense strong{font-size:14cqw}
-.flow .dense p,.flow .complex p{margin-top:.75em}
-.flow .complex article{display:grid;grid-template-columns:40% auto;height:auto;gap:.25em 1em}
-.flow .complex strong{font-size:15cqw}
-.flow .complex h3{font-size:7.5cqw;white-space:normal}
-.flow .complex p{grid-column:span 2}
+.flow .dense p{margin-top:.75em}
+.flow .complex{font-size:clamp(16px,4.52cqw,21px)}
+.flow .complex article{display:block;margin:1.2em 0}
+.flow .complex small{font-size:.86em;display:block;margin-bottom:.4em}
+.flow .complex h3{margin:0;text-wrap:balance}
+.flow .complex span{display:block}
+.flow .scale-note{color:var(--gray);margin-top:1.6em}
 .flow .grades{gap:1.3em}
 .flow .grades figure{grid-template-columns:13cqw minmax(0,1fr)}
 .flow .grades figcaption{font-size:1em}
@@ -64,24 +78,32 @@
 .flow .plate svg{height:auto;width:52%;margin:auto}
 .flow .plate strong{font-size:1.25em}
 .flow .alphabet div{display:block;height:auto;padding:.85em 0}
-.flow .alphabet div b{font-size:8cqw;word-break:break-all;overflow-wrap:anywhere}
-.flow .alphabet .phrasebox b{font-size:7.4cqw;word-break:normal;overflow-wrap:anywhere}
+.flow .alphabet div b{font-size:8cqw;word-break:break-all;overflow-wrap:anywhere;text-wrap:balance}
+.flow .alphabet .phrasebox{margin-bottom:1em}
+.flow .alphabet .phrasebox b{font-size:13cqw;word-break:normal;overflow-wrap:anywhere}
 .flow .alphabet .phrasebox p{margin-top:1.4em}
 .flow .punctrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:1em .65em}
 .flow .punctrow svg{height:auto}
 .flow .punctrow figcaption{font-size:clamp(13px,3.8cqw,18px)}
 .flow .quotes{margin-top:1.6em;padding-top:1em}
+.flow .quotes div{display:block;margin-bottom:1em}
+.flow .quotes small{font-size:.93em}
 .flow .quotes strong{font-size:7cqw}
 .flow .figures{font-size:14cqw;line-height:1.4;margin-bottom:.7em}
-.flow .figure-cols b{font-size:1.65em;margin:.4em 0}
+.flow .figure-cols h3{font-size:1.06em}
+.flow .schedule{row-gap:.7em}
+.flow .schedule b{font-size:8.5cqw}
+.flow .timetable-notes p{margin-top:.8em}
 .flow .languages div{display:block;height:auto;padding:1em 0}
 .flow .languages b{font-size:1.38em;line-height:1.6;display:block;margin-top:.3em;overflow-wrap:anywhere;text-wrap:balance}
 .flow .languages small{font-size:.9em}
+.flow .local-forms b+small{display:block;margin-top:1em}
 .flow .sailname{font-size:16cqw;line-height:1.5;margin:1.2em 0}
+.flow .extensions{display:block}
 .flow .extensions article{display:block;padding:1.2em 0}
+.flow .extensions h3{justify-content:start;padding:0}
 .flow .extensions small{font-size:.85em;margin-left:1em}
 .flow .extensions p{white-space:normal;font-size:1.22em;line-height:1.8;letter-spacing:.08em;overflow-wrap:anywhere}
-.flow .extensions br{display:none}
 .radicals-compact{display:none}
 .flow .radicals{display:none}
 .flow .radicals-compact{display:grid;grid-template-columns:23cqw repeat(3,minmax(0,1fr));text-align:center;align-items:center;row-gap:.6em}
@@ -93,6 +115,7 @@
 
 /* Printed examples keep their original content and reading order. */
 .flow .ticket{grid-template-columns:1fr}
+.flow .ticket-note{font-size:1em;margin-top:1.5em}
 .flow .ticket-main{padding:5cqw}
 .flow .ticket .head{display:block}
 .flow .ticket .head b{font-size:1.08em;display:block}

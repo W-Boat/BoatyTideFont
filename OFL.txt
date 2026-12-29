@@ -2,6 +2,10 @@
 Boaty Tide. Modified outlines and additional lettering, 2026.
 Based on Noto Sans CJK SC 2.004, Regular, Bold and variable masters. Original source: https://github.com/notofonts/noto-cjk
 Includes Boaty Tide Latin. Logo-inspired Latin lettering, 2026. SIL OFL 1.1.
+Includes modified Japanese outlines based on Noto Sans CJK JP 2.004, additional phonetic letters based on Noto Sans 2.015 and historical kana based on Noto Serif Hentaigana 1.000.
+© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+Copyright 2023 The Noto Project Authors (https://github.com/notofonts/hentaigana)
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
 -----------------------------------------------------------

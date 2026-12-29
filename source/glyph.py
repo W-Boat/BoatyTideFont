@@ -1,4 +1,4 @@
-"""Export or replace a single GLIF in one Boaty Tide master by Unicode value."""
+"""Export or replace a GLIF by code point, Japanese form, or unencoded name."""
 import argparse
 from pathlib import Path
 import tempfile
@@ -11,9 +11,12 @@ from types import SimpleNamespace
 from build import read_glyph
 from fontdata import STYLES
 from masters import Master, master_path, open_master
+from locale302 import data as layout_data
 
 
 def codepoint(value):
+    if value.startswith('@') and len(value)>1:
+        return value[1:]
     if len(value) == 1:
         return ord(value)
     cp = int(value.upper().removeprefix('U+'), 16)
@@ -23,6 +26,14 @@ def codepoint(value):
 
 
 def find_glyph(source, cp):
+    if isinstance(cp, str):
+        spec = layout_data()
+        if cp.startswith('ja/'):
+            return spec['locl'][find_glyph(source, codepoint(cp[3:]))]
+        name = spec['alias'].get(cp, cp)
+        if name not in source.contents or name not in spec['uncoded']:
+            raise ValueError(f'Expected an unencoded glyph or an alias, got {cp}')
+        return name
     # Fast paths for normal production names, with a lookup by the GLIF's
     # actual <unicode> value for special names, punctuation and alternate forms.
     preferred = [UV2AGL.get(cp), f'uni{cp:04X}', f'u{cp:04X}']
@@ -50,13 +61,14 @@ def write_archive(source, destination, updates):
 
 def edit(weight, cp, path, replace):
     target = master_path(weight)
+    description = '@' + cp if isinstance(cp, str) else f'U+{cp:04X}'
     if not replace:
         with open_master(weight) as source:
             data = source.glif(find_glyph(source, cp))
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open('xb') as output:
             output.write(data)
-        print('Exported', f'U+{cp:04X}', weight)
+        print('Exported', description, weight)
         return
     data = path.read_bytes()
     # Close the input archive on Windows before atomically replacing it.
@@ -64,8 +76,8 @@ def edit(weight, cp, path, replace):
         pending = Path(tmp) / target.name
         with open_master(weight) as source:
             name = find_glyph(source, cp)
-            if read_glyph(data, name)[2] != [cp]:
-                raise ValueError(f'The replacement must encode U+{cp:04X}')
+            if read_glyph(data, name)[2] != read_glyph(source.glif(name), name)[2]:
+                raise ValueError(f'The replacement must preserve the encoding of {name}')
             if data == source.glif(name):
                 print('No changes')
                 return
@@ -74,14 +86,14 @@ def edit(weight, cp, path, replace):
             if archive.testzip() or Master(archive).glif(name) != data:
                 raise ValueError('UFOZ verification failed')
         pending.replace(target)
-    print('Replaced', f'U+{cp:04X}', weight)
+    print('Replaced', description, weight)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('export', 'replace'))
     parser.add_argument('weight', type=int, choices=STYLES)
-    parser.add_argument('code', type=codepoint, help='character or codepoint, e.g. U+821F')
+    parser.add_argument('code', type=codepoint, help='character, U+821F, @ja/骨, @glyphNNNNN or @alias')
     parser.add_argument('glif', type=Path)
     args = parser.parse_args()
     edit(args.weight, args.code, args.glif, args.action == 'replace')

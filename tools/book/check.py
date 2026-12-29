@@ -1,9 +1,33 @@
 """Read the PDF independently of its DOM. Run either by build.py or on an existing PDF."""
 
+import io
 import itertools
-from pathlib import Path
+from unicodedata import normalize
 
 import fitz
+import uharfbuzz as hb
+from fontTools.ttLib import TTFont
+
+LOCAL_FORMS = '骨直漢令葛海辻刃'
+
+
+def check_local_forms(woff2):
+    """Exercise the reader's actual subset, where GSUB closure must retain Japanese forms."""
+    with TTFont(io.BytesIO(woff2)) as face:
+        face.flavor = None
+        sfnt = io.BytesIO()
+        face.save(sfnt)
+    font = hb.Font(hb.Face(sfnt.getvalue()))
+    rows = []
+    for language in ('zh-Hans', 'ja'):
+        buf = hb.Buffer()
+        buf.add_str(LOCAL_FORMS)
+        buf.guess_segment_properties()
+        buf.language = language
+        hb.shape(font, buf)
+        rows.append([info.codepoint for info in buf.glyph_infos])
+    assert len(rows[0]) == len(LOCAL_FORMS)
+    assert all(a != b and min(a, b) > 0 for a, b in zip(*rows, strict=True))
 
 
 def print_sizes(page):
@@ -56,6 +80,7 @@ def verify(doc, counts, extensions):
             assert [key for key, _ in itertools.groupby(runs)] == styles, number
         if number == 2:
             assert counts['CODES']+'每档码位' in compact and counts['GLYPHS']+'每档字形' in compact
+            assert all(entry[1].replace(' ', '') in compact for entry in toc[2:])
         if number == 5:
             units = [int(s.split()[0]) for s, _, _ in spans if s.strip().endswith(' 单位')]
             assert len(units) == 5 and all(a > b > 0 for a, b in itertools.pairwise(units))
@@ -63,13 +88,43 @@ def verify(doc, counts, extensions):
                             s['color'][0] > .8 and s['rect'].width < .01), key=lambda r: r.x0)
             for mark, value, view in zip(marks, [x for x in units for _ in range(2)], [1000, 409]*5, strict=True):
                 assert abs(mark.height*view / (236*.75) - value) < .25
+        if number == 6:
+            # The bounds of quadratic splines include off-curve points in some PDF readers.
+            # Read back the calibrated measuring bars, each 60 font units high.
+            marks = [s['rect'] for s in page.get_drawings() if s['type'] == 's' and s['color'][0] > .95]
+            units = [int(s.split()[0]) for s, _, _ in spans if s.split()[1:] == ['单位']]
+            assert len(units) == len(marks) == 3 and units[0] > units[1] > units[2] > 0
+            for mark, value in zip(marks, units, strict=True):
+                assert abs(mark.width * 60 / mark.height - value) <= .51
+        if number == 8:
+            sizes = [next(size for text, _, size in spans if text.startswith(prefix))
+                     for prefix in ('海边放映', 'Cinema by the Sea', '白沙岛南岸', '黄昏时')]
+            assert [round(x / sizes[-1], 2) for x in sizes] == [4, 2, 1.5, 1]
         if number == 9:
             assert all(k in compact for k in ('GRAD', '400', '−30', '+30', counts['MOVING']+'个字形',
                                               counts['FIXED']+'个保留')), compact
+        if number == 12:
+            kerned, plain = [rect for text, rect, _ in spans if text == '「早班船」《海上来信》']
+            assert abs(kerned.x0 - plain.x0) < .1 and kerned.width < plain.width
+        if number == 13:
+            for column in (('07:35', '11:00', '16:48'), ('08:10', '11:35', '17:23')):
+                cells = [rect for text, rect, _ in spans if text in column]
+                assert len(cells) == 3
+                assert all(abs(a.x0 - b.x0) < .1 and abs(a.x1 - b.x1) < .1 for a, b in itertools.pairwise(cells))
+        if number == 14:
+            # The Japanese form of 令 can map back to compatibility U+F9A8 in a PDF glyph trace.
+            pair = LOCAL_FORMS
+            assert compact.count(pair) == 2
+            forms = [(normalize('NFC', chr(c)), gid) for s in page.get_texttrace() for c, gid, *_ in s['chars']
+                     if normalize('NFC', chr(c)) in pair]
+            assert ''.join(c for c, _ in forms) == pair * 2
+            assert all(a[1] != b[1] and min(a[1], b[1]) > 0 for a, b in zip(forms[:len(pair)], forms[len(pair):], strict=True))
         if number == 15:
             assert compact.count('bo\ue000tylab') == 2
         if number == 16:
             sample = ''.join(extensions.values())
+            assert f'汉字扩展{next(iter(extensions))}至{next(reversed(extensions))}' in compact
+            assert all(f'{key}{len(chars)}{chars}' in compact for key, chars in extensions.items())
             assert counts['EXTENSIONS']+'个扩展区汉字' in compact and counts['SUPPLEMENTARY']+'个在补充平面' in compact
             assert ''.join(c for c in text if c in sample) == sample
         if number == 17:
@@ -78,7 +133,10 @@ def verify(doc, counts, extensions):
         if number == 21:
             print_sizes(page)
         if number == 23:
-            assert all(k in compact for k in (counts['HAN']+'个汉字', '8,105', 'WOFF2', 'TTF'))
+            assert all(k in compact for k in (counts['HAN']+'个统一汉字', counts['COMPAT']+'个兼容汉字',
+                                             '8,105', 'WOFF2', 'TTF', 'lang="ja"', 'locl', 'vertical-rl', '全角假名'))
+        if number == 24:
+            assert 'BoatyTide'+counts['VERSION'] in compact and doc.metadata['creator'] == 'Boaty Tide '+counts['VERSION']
     assert faces == set(styles) and round(min_pt, 2) >= 19.5, (faces, min_pt)
     print(f'Verified {len(doc)} pages, {len(toc)} bookmarks, 22 contents links, 23 return links, '
           f'{len(faces)} embedded faces, {min_pt:.1f} pt minimum, {len(sample)} extension characters.')
@@ -86,7 +144,7 @@ def verify(doc, counts, extensions):
 
 if __name__ == '__main__':
     from build import ROOT, SITE, statistics
-    from fontTools.ttLib import TTFont
+    check_local_forms((SITE / 'book-400.woff2').read_bytes())
     with TTFont(ROOT / 'fonts/ttf/BoatyTide-Regular.ttf') as font, TTFont(ROOT / 'fonts/grade/BoatyTide-Grade.ttf') as grade:
         counts, groups = statistics(font, grade)
     with fitz.open(SITE / 'BoatyTide.pdf') as document:

@@ -1,0 +1,56 @@
+{
+  "baseline": {
+    "300": {
+      "ttf": "f5fec6d5376b79feeda74f4ec8d4793759130ff4383ee1b77f43268ab5dd4d14",
+      "ufo": "419e90bb74ef369b43a2b6379cc46b06f6878c9940dd7d8a0d3cdd505fd8946b"
+    },
+    "400": {
+      "ttf": "800df2012bf7312ef56e54b80365719d46376b580a165174ecd276a60875a037",
+      "ufo": "7421c27a0b83db48f68f46f4f1f96d359d5b04407e609586a583e0eeaa694355"
+    },
+    "500": {
+      "ttf": "7cdaeafd9bdb5a6a88e17e7995d6ade0842ae763c74ae84475dedd0730ad3009",
+      "ufo": "a7559f650acd173d04ed5bb4249356bddcb7d51b6f48a06341ef3eb4daf223a8"
+    },
+    "600": {
+      "ttf": "be659ef2eafa02807bdc6f571483d19c7029643c3136ff0873ea3566dcadd23e",
+      "ufo": "54de7a83015c10463e85c60f99a63e1acb9e77174998f6b41fb4e23fb52c416a"
+    },
+    "700": {
+      "ttf": "d90c2191e8271032b86a2cecd93cf6c4df5c56d943306aeee08cbed58d3b2a40",
+      "ufo": "967ac1952a7aae4426144098c03695e4c810251c4af08bc12ffc28d28fbf18aa"
+    }
+  },
+  "commit": "0c8b73345bedc8e411ce04dfbfd0f3ed59379e30",
+  "jp": {
+    "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/Variable/OTF/NotoSansCJKjp-VF.otf",
+    "sha256": "ab2728702f90d2ae900309f299dc3c2b075010888a1a8a67fbd5b4c6aff713a0"
+  },
+  "sources": {
+    "henta.ttf": {
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifhentaigana/NotoSerifHentaigana%5Bwght%5D.ttf",
+      "sha256": "94d31f3669977a8464d7f4c6597a2c0bacab636e70548e1a3184ffc7e0a5abf1"
+    },
+    "noto.ttf": {
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf",
+      "sha256": "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d"
+    },
+    "kanji.zip": {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip",
+      "sha256": "f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e"
+    },
+    "kana.pdf": {
+      "url": "https://www.unicode.org/charts/PDF/U1B100.pdf",
+      "sha256": "ac7d96f3857e4e8118d9c9149c9c5faea9380d88ba600cf58bb0f6a9121062be"
+    },
+    "tone.pdf": {
+      "url": "https://www.unicode.org/charts/PDF/U1AFF0.pdf",
+      "sha256": "08422a2b6c59fecd141280231e973d90b865ae0a01c7afba6466048bf3d41254"
+    },
+    "Scripts-17.txt": {
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt",
+      "sha256": "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf"
+    }
+  },
+  "originalSC": "2745e9681cb9d8a5c8901b62c9e1bd98c9c774365fc3b84dd467621013b51cd3"
+}

@@ -15,6 +15,7 @@ from fontTools.ufoLib.glifLib import readGlyphFromString
 
 from fontdata import HERE, MASTERS, ROOT, STANDARD, STYLES, read_version, set_metadata, webfont
 from masters import open_master
+from locale302 import apply_layout
 
 
 class QuadraticPen(TTGlyphPointPen):
@@ -98,6 +99,7 @@ def compile_master(weight, version):
         raise ValueError(f'{stem} lacks standard characters or CJK unified ideographs')
     font['maxp'].numGlyphs = len(order)
     set_cmap(font, mapping)
+    apply_layout(font, weight, mapping)
     set_metadata(font, version, stem)
     return font
 
