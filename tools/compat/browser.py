@@ -27,7 +27,7 @@ WEIGHTS = {'Light': 300, 'Regular': 400, 'Medium': 500, 'SemiBold': 600, 'Bold':
 SIZE, WIDTH, ROW = 64, 432, 104
 CONTROL = '\U0010fffd'
 SAMPLES = {
-    'dense': '操体本慎黄',
+    'dense': '器躁慎簧黄',
     'han': '舟汐体潮鿿', 'kana': 'あアがガ𠮷', 'kanaNFD': 'あアか\u3099カ\u3099𠮷',
     'zh': '骨直令辻葛', 'ja': '骨直令辻葛',
     # These five IVSes request the same outlines as JAN locl, even under zh-Hans.
