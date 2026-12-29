@@ -99,21 +99,23 @@ def serve(files):
     return server
 
 
-def grade_sources():
-    """Use the actual downloadable CSS and check the website declares the same sources."""
+def grade_stylesheet():
+    """Run the packaged CSS, including its conditional rules, in the real browser."""
     root = Path(__file__).resolve().parents[2]
-    declarations = []
-    for file, prefix in [('fonts/grade/grade.css', './'), ('assets/site.css', '../fonts/grade/')]:
-        css = (root / file).read_text('utf8')
-        sources = re.search(r'\bsrc\s*:\s*([^;}]+)', css)[1].replace("'", '"').replace(prefix, '/')
-        declarations.append(re.sub(r',\s*', ',', sources))
-    expected = 'url("/BoatyTide-Grade.woff2") format("woff2"),url("/BoatyTide-Grade.ttf") format("truetype")'
-    if declarations != [expected, expected]:
-        raise ValueError(f'Unexpected Grade sources: {declarations}')
-    return declarations[0]
+    sheet = (root / 'fonts/grade/grade.css').read_text('utf8').split('.boaty-grade', 1)[0]
+    site = (root / 'assets/site.css').read_text('utf8').split("@font-face{font-family:'Tide Lines'", 1)[0]
+    sheet = sheet.replace('Boaty Tide Grade', 'Probe').replace('./BoatyTide-', '/BoatyTide-')
+    site = site.replace('Tide Grade', 'Probe').replace('../fonts/grade/', '/').replace("'", '"')
+
+    def normalize(css):
+        return re.sub(r'\s+', '', re.sub(r'/\*.*?\*/', '', css, flags=re.S))
+
+    if normalize(sheet) != normalize(site) or sheet.count('@font-face') != 2:
+        raise ValueError('Website and package disagree on Grade delivery')
+    return sheet
 
 
-RENDER = '''async ({source, guards, samples, weight, size, width, row, features, grades}) => {
+RENDER = '''async ({stylesheet, guards, samples, weight, size, width, row, features, grades}) => {
     const bounded = async (task, label) => {
         let timer
         try {
@@ -123,7 +125,7 @@ RENDER = '''async ({source, guards, samples, weight, size, width, row, features,
         } finally { clearTimeout(timer) }
     }
     const style = document.createElement('style')
-    style.textContent = `@font-face {font-family: Probe; font-weight: ${weight}; src: ${source}; font-display: swap}`
+    style.textContent = stylesheet
     document.head.append(style)
     const faces = await bounded(document.fonts.load(`${weight} ${size}px Probe`, samples.han), 'CSS font load')
     if (faces.length !== 1 || faces[0].status !== 'loaded') throw new Error('Missing CSS face')
@@ -194,15 +196,15 @@ def render(browser, url, path, weight, grade, guards, result, version, out):
     page.on('response', record)
     try:
         page.goto(url)
-        source = grade_sources() if web_grade else 'url("/' + path.name + '")'
-        print('CSS layout', source, flush=True)
-        adv = page.evaluate(RENDER, dict(source=source, guards=guards, samples=samples,
+        stylesheet = grade_stylesheet() if web_grade else (
+            f'@font-face {{font-family: Probe; font-weight: {weight}; '
+            f'src: url("/{path.name}"); font-display: swap}}')
+        print('CSS layout', path.name, flush=True)
+        adv = page.evaluate(RENDER, dict(stylesheet=stylesheet, guards=guards, samples=samples,
                                         weight=weight, size=SIZE, width=WIDTH, row=ROW,
                                         features=FEATURES, grades=GRADES))
-        allowed = [[path.name, 200]]
-        if web_grade and browser.browser_type.name == 'webkit' and requests == allowed + [[path.with_suffix('.ttf').name, 200]]:
-            result['warnings'].append('Grade WOFF2 rejected by WebKit. Used the paired Grade TTF via CSS.')
-        elif requests != allowed:
+        expected = path.with_suffix('.ttf') if web_grade and browser.browser_type.name == 'webkit' else path
+        if requests != [[expected.name, 200]]:
             raise ValueError(f'Unexpected requests: {requests}')
         result['delivered'] = requests[-1][0]
         print('Capture', result['delivered'], flush=True)
@@ -226,6 +228,8 @@ def render(browser, url, path, weight, grade, guards, result, version, out):
                     new Promise(resolve => setTimeout(() => resolve('timeout'), 20000))
                 ])''', 'url("/' + path.name + '")')
                 print('Standalone', result['directLoad'], flush=True)
+                if result['directLoad'] != 'loaded':
+                    result['warnings'].append('Standalone Grade WOFF2: ' + result['directLoad'] + '. CSS uses Grade TTF.')
             finally:
                 probe.close()
 

@@ -69,7 +69,7 @@ NOTES={
 
 墨色轴范围为 −30 至 +30。0 对应 400 常规，调整后字宽不变。
 支持可变字体的软件可使用 grade 目录的 TTF。可变墨色版和静态常规版请择一安装。
-网页部署时请保留同目录中的 WOFF2 和 TTF。浏览器优先使用 WOFF2，无法解码时再读取相同版本的 TTF。
+网页部署时请保留同目录中的 WOFF2 和 TTF。样式表为 Chromium 和 Firefox 优先提供 WOFF2，为 WebKit 直接提供同版 TTF。
 
 <link rel="stylesheet" href="grade/grade.css">
 <p class="boaty-grade" style="--boaty-grade: 12">一叶舟，千里月。</p>''',
