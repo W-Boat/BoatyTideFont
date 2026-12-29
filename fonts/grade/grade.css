@@ -1,6 +1,7 @@
 @font-face {
   font-family: "Boaty Tide Grade";
-  src: url("./BoatyTide-Grade.woff2") format("woff2");
+  src: url("./BoatyTide-Grade.woff2") format("woff2"),
+       url("./BoatyTide-Grade.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;

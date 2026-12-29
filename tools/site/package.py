@@ -17,7 +17,7 @@ FONTS={
     'Grade': ['grade/grade.css', 'grade/BoatyTide-Grade.ttf', 'grade/BoatyTide-Grade.woff2'],
 }
 OFFLINE=[
-    'index.html', 'specimens/Ferry.pdf', 'specimens/Postcard.pdf', 'fonts/grade/BoatyTide-Grade.woff2',
+    'index.html', 'specimens/Ferry.pdf', 'specimens/Postcard.pdf', 'fonts/grade/BoatyTide-Grade.ttf',
     *('fonts/'+path for path in FONTS['Web']),
     *('assets/'+name for name in ('common.css','common.js','coverage.js','cursor.svg','cursor-link.svg',
                                   'favicon.png','han.svg','latin.svg',
@@ -69,6 +69,7 @@ NOTES={
 
 墨色轴范围为 −30 至 +30。0 对应 400 常规，调整后字宽不变。
 支持可变字体的软件可使用 grade 目录的 TTF。可变墨色版和静态常规版请择一安装。
+网页部署时请保留同目录中的 WOFF2 和 TTF。浏览器优先使用 WOFF2，无法解码时再读取相同版本的 TTF。
 
 <link rel="stylesheet" href="grade/grade.css">
 <p class="boaty-grade" style="--boaty-grade: 12">一叶舟，千里月。</p>''',
@@ -98,6 +99,12 @@ def pack(kind,files):
 
 def offline(release_links):
     files={path:(ROOT/path).read_bytes() for path in OFFLINE}
+    # Local reading needs no transfer compression. Keep one variable face in
+    # the archive and use the TTF that also works in WebKitGTK.
+    css=files['assets/site.css']
+    woff=b"url('../fonts/grade/BoatyTide-Grade.woff2') format('woff2'),"
+    assert css.count(woff)==1 and b'BoatyTide-Grade.ttf' in css
+    files['assets/site.css']=css.replace(woff,b'')
     published=release_links or VERSION!='3.000'
     ref='v'+VERSION if published else BASELINE
     raw=f'https://raw.githubusercontent.com/{REPOSITORY}/{ref}/'

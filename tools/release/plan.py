@@ -33,9 +33,14 @@ def version_at(commit):
     return None
 
 
-def decide(event, branch, project, current, previous=None, requested=''):
+def decide(event, branch, project, current, previous=None, requested='', stage_candidate=False):
     target = version_number(current)
     tag = 'v' + current
+    if stage_candidate:
+        if (event != 'workflow_dispatch' or project != PROJECT or requested
+                or branch != 'refs/heads/release/' + current):
+            raise ValueError('Staging requires the matching upstream release branch and an empty tag')
+        return False
     if project != PROJECT or branch != MAIN:
         if requested:
             raise ValueError('Publishing is limited to the upstream main branch')
@@ -58,8 +63,10 @@ def main():
     data = json.loads(Path(env['GITHUB_EVENT_PATH']).read_text('utf8'))
     current = (ROOT/'VERSION').read_text('ascii').strip()
     previous = version_at(data['before']) if event == 'push' else None
-    requested = (data.get('inputs') or {}).get('publish_tag', '') if event == 'workflow_dispatch' else ''
-    publishing = decide(event, env['GITHUB_REF'], env['GITHUB_REPOSITORY'], current, previous, requested)
+    inputs = (data.get('inputs') or {}) if event == 'workflow_dispatch' else {}
+    requested = inputs.get('publish_tag', '')
+    staging = inputs.get('stage_candidate') in ('true', True)
+    publishing = decide(event, env['GITHUB_REF'], env['GITHUB_REPOSITORY'], current, previous, requested, staging)
     mode = 'release' if publishing else 'build'
     print(f'{mode} v{current} (previous VERSION: {previous})')
     with open(env['GITHUB_OUTPUT'], 'a', encoding='utf8') as out:

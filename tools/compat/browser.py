@@ -2,8 +2,8 @@
 
 python -B -X utf8 browser.py --build build --browser chromium --report chromium.json
 Requires playwright (+ the selected browser), Pillow, fonttools and brotli.
-Exit 1 for missing input, load, coverage, fallback or rendering failures. Optional
-shaping differences are reported separately; they do not diagnose broken fonts.
+Exit 1 for missing input, delivery, coverage, unrelated fallback or rendering
+failures. Report the actual file used by the two-source Grade stylesheet.
 """
 import argparse
 from base64 import b64encode
@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 import json
 from pathlib import Path
+import re
 from shutil import copyfileobj
 from threading import Thread
 
@@ -19,7 +20,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageChops
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 
 WEIGHTS = {'Light': 300, 'Regular': 400, 'Medium': 500, 'SemiBold': 600, 'Bold': 700, 'Grade': 400}
@@ -38,7 +39,7 @@ SAMPLES = {
     'vertical': '「コーヒー」',
 }
 GRADES = {'minus': -30, 'zero': 0, 'plus': 30}
-FEATURES = {'ss01': '"ss01" 1', 'pluralAlt': '"ss01" 1',
+FEATURES = {'ss01': '"ss01" 1', 'pluralAlt': '"ss01" 1', 'vertical': '"vert" 1',
             'noMark': '"mark" 0, "mkmk" 0', 'noMkmk': '"mkmk" 0'}
 CHARS = {ord(c) for text in SAMPLES.values() for c in text
          if c != CONTROL and not 0xe0100 <= ord(c) <= 0xe01ef}
@@ -97,9 +98,23 @@ def serve(files):
     return server
 
 
-RENDER = '''async ({url, guards, samples, weight, size, width, row, features, grades}) => {
-    for (const [family, src] of Object.entries({Probe: url, ...guards})) {
-        const face = new FontFace(family, `url("${src}")`, {weight: String(weight)})
+def grade_sources():
+    """Use the actual downloadable CSS and check the website declares the same sources."""
+    root = Path(__file__).resolve().parents[2]
+    declarations = []
+    for file, prefix in [('fonts/grade/grade.css', './'), ('assets/site.css', '../fonts/grade/')]:
+        css = (root / file).read_text('utf8')
+        sources = re.search(r'\bsrc\s*:\s*([^;}]+)', css)[1].replace("'", '"').replace(prefix, '/')
+        declarations.append(re.sub(r',\s*', ',', sources))
+    expected = 'url("/BoatyTide-Grade.woff2") format("woff2"),url("/BoatyTide-Grade.ttf") format("truetype")'
+    if declarations != [expected, expected]:
+        raise ValueError(f'Unexpected Grade sources: {declarations}')
+    return declarations[0]
+
+
+RENDER = '''async ({source, guards, samples, weight, size, width, row, features, grades}) => {
+    for (const [family, src] of Object.entries({Probe: source, ...guards})) {
+        const face = new FontFace(family, family === 'Probe' ? src : `url("${src}")`, {weight: String(weight)})
         document.fonts.add(await face.load())
     }
     const advances = {}
@@ -154,11 +169,35 @@ def render(browser, url, path, weight, grade, guards, result, version, out):
     height = ROW * (len(samples) - 1) + WIDTH
     page = browser.new_page(viewport={'width': WIDTH * 2, 'height': height}, device_scale_factor=1,
                             locale='zh-CN', color_scheme='light')
+    web_grade = grade and path.suffix == '.woff2'
+    responses = []
+    page.on('response', lambda r: responses.append(r) if r.url.startswith(url + 'BoatyTide-') else None)
     try:
         page.goto(url)
-        adv = page.evaluate(RENDER, dict(url='/' + path.name, guards=guards, samples=samples,
+        source = 'url("/' + path.name + '")'
+        if web_grade:
+            # Record the individual WOFF2 result even when the CSS pair succeeds.
+            try:
+                page.evaluate('src => new FontFace("DirectProbe", src).load().then(f => f.status)', source)
+                result['directLoad'] = 'loaded'
+            except PlaywrightError as exc:
+                if browser.browser_type.name != 'webkit' or 'NetworkError' not in str(exc):
+                    raise
+                result['directLoad'] = str(exc)
+            source = grade_sources()
+        adv = page.evaluate(RENDER, dict(source=source, guards=guards, samples=samples,
                                         weight=weight, size=SIZE, width=WIDTH, row=ROW,
                                         features=FEATURES, grades=GRADES))
+        result['requests'] = [[r.url.removeprefix(url), r.status] for r in responses]
+        if not responses or responses[0].url != url + path.name or any(r.status != 200 for r in responses):
+            raise ValueError(f'Unexpected requests: {result["requests"]}')
+        result['delivered'] = responses[-1].url.removeprefix(url)
+        if web_grade and result['directLoad'] != 'loaded':
+            if result['delivered'] != path.with_suffix('.ttf').name:
+                raise ValueError('Grade WOFF2 rejected and matching Grade TTF was not fetched')
+            result['warnings'].append('Grade WOFF2 rejected by WebKit. Used the paired Grade TTF via CSS.')
+        elif result['delivered'] != path.name:
+            raise ValueError('Unexpected alternate source')
         raw = page.screenshot()
         if out:
             (out / (path.name + '.png')).write_bytes(raw)
@@ -186,6 +225,7 @@ def render(browser, url, path, weight, grade, guards, result, version, out):
         if key == 'vertical':
             # The prolonged sound mark in the third full-width cell must be upright.
             box = a.crop((0, 16 + SIZE * 2, ROW, 16 + SIZE * 3)).getbbox()
+            result['prolongedMarkBox'] = box
             if not box or box[3] - box[1] <= box[2] - box[0] or abs(adv[key] - 6 * SIZE) > 1:
                 warnings.append('vertical: check prolonged mark orientation or advances')
     for a, b, same in [('zh', 'ja', False), ('ja', 'ivs', True), ('ivs', 'ivsOther', False),
@@ -245,7 +285,10 @@ def main():
                         if 'pixels' in ref:
                             diff = [k for k in ref['pixels'] if ref['pixels'][k] != result['pixels'][k]
                                     or ref['advances'][k] != result['advances'][k]]
-                            result['formatDifferences'] = diff
+                            alternate = result['delivered'] != path.name
+                            result['pairedSourceDifferences' if alternate else 'formatDifferences'] = diff
+                            if alternate and (diff or not result['ink']['minus'] < result['ink']['zero'] < result['ink']['plus']):
+                                result['errors'].append('CSS alternate does not match Grade TTF or vary ink correctly')
                             if diff:
                                 result['warnings'].append(f'TTF/WOFF2 rendering differs: {diff}')
                 except Exception as exc:

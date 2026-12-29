@@ -48,15 +48,15 @@ def plates():
         page.goto((ROOT/'index.html').as_uri())
         page.add_style_tag(content='''.opening .actions{display:none} .mast{padding-top:9.25vw}
           .mast h1{width:46vw}.mast p{width:29vw;margin-top:2.6vw}
-          .lineup{margin:0;width:100%}.lineup a:first-child{border-top:0}.lineup a:last-child{border-bottom:0}
-          .lineup a{padding:1.65vw 3.3vw;grid-template-columns:7% 19% 48% 26%}
-          .lineup a span{font-size:1.54vw}.lineup b{font-size:4.76vw}.lineup em{font-size:3.8vw}''')
+          .lineup{margin:0;padding:0 3.25vw}.lineup a:first-child{border-top:0}.lineup a:last-child{border-bottom:0}''')
         page.evaluate('''async () => {
           await Promise.all(Array.from(document.images,i=>i.decode()));
           const rows=document.querySelectorAll('.lineup a');
           if(rows.length!==5)throw Error('Incomplete weight lineup');
           for(const row of rows){
-            const fonts=await document.fonts.load(`${row.dataset.face} 48px "Tide Lines"`,row.querySelector('b').textContent);
+            const sample=[...row.querySelectorAll('b,em,time')].map(el=>el.textContent).join('');
+            if(sample!=='一叶舟，千里月Far at sea07:35')throw Error('Incomplete type specimen');
+            const fonts=await document.fonts.load(`${row.dataset.face} 48px "Tide Lines"`,sample);
             if(fonts.length!==1 || fonts[0].weight!==row.dataset.face)throw Error(`Missing subset: ${row.dataset.face}`);
           }
           await document.fonts.ready;
@@ -64,6 +64,9 @@ def plates():
         }''')
         page.locator('.opening').screenshot(path=ASSETS/'cover.png')
         page.locator('.lineup').screenshot(path=ASSETS/'weights.png')
+        page.set_viewport_size(dict(width=700,height=1120))
+        page.evaluate('document.fonts.ready')
+        page.locator('.lineup').screenshot(path=ASSETS/'weights-small.png')
         browser.close()
 
 if __name__=='__main__':

@@ -18,10 +18,14 @@ on:
   workflow_dispatch:
     inputs:
       publish_tag:
-        description: '留空只做构建。补发未发布的版本时填写与 VERSION 一致的标签，如 v3.002'
+        description: '通常留空。主线补发未发布的版本时填写与 VERSION 一致的标签，如 v3.002'
         type: string
         required: false
         default: ''
+      stage_candidate:
+        description: '仅在 release/版本号 分支写入通过检查的制品，供合入前预览。不会发布。'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -182,6 +186,8 @@ jobs:
             /VERSION
             /tools/compat/
             /tools/requirements.txt
+            /assets/site.css
+            /fonts/grade/grade.css
       - *fetch-fonts
       - if: runner.os == 'Windows'
         shell: powershell
@@ -211,12 +217,14 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: -r tools/requirements.txt
           python -m playwright install --with-deps "$ENGINE"
-          python tools/compat/browser.py --build build --browser "$ENGINE" --report "$ENGINE.json"
+          python tools/compat/browser.py --build build --browser "$ENGINE" --report "$ENGINE.json" --screenshots samples
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rendering-${{ matrix.engine }}
-          path: ${{ matrix.engine }}.json
+          path: |
+            ${{ matrix.engine }}.json
+            samples/
           retention-days: 5
 
   build:
@@ -277,6 +285,31 @@ jobs:
           retention-days: 5
           compression-level: 1
 
+  candidate:
+    name: 将已校验的制品同步到候选分支
+    needs: [plan, build, audit, native, browser]
+    if: >-
+      github.repository == 'W-Boat/BoatyTideFont' && github.event_name == 'workflow_dispatch' &&
+      startsWith(github.ref, 'refs/heads/release/') && inputs.stage_candidate &&
+      inputs.publish_tag == '' && needs.plan.outputs.mode == 'build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - &sync-checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &sync-download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BoatyTide-${{ needs.plan.outputs.tag }}
+          path: ${{ runner.temp }}/boaty-dist
+          digest-mismatch: error
+      - name: 只更新当前候选分支
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: bash tools/release/publish.sh --candidate
+
   release:
     name: 同步成品并发布 Release
     needs: [plan, build, audit, native, browser]
@@ -289,12 +322,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: BoatyTide-${{ needs.plan.outputs.tag }}
-          path: ${{ runner.temp }}/boaty-dist
-          digest-mismatch: error
+      - *sync-checkout
+      - *sync-download
       - name: 同步成品，核对草稿附件并发布
         env:
           GH_TOKEN: ${{ github.token }}

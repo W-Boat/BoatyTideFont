@@ -28,6 +28,20 @@ class ReleasePlan(unittest.TestCase):
         with self.assertRaises(ValueError):
             decide('workflow_dispatch', MAIN, PROJECT, '3.001', requested='v3.000')
 
+    def test_candidate_never_publishes(self):
+        branch = 'refs/heads/release/3.002'
+        self.assertFalse(decide('workflow_dispatch', branch, PROJECT, '3.002', stage_candidate=True))
+        for event, ref, repo, tag in [
+            ('workflow_dispatch', MAIN, PROJECT, ''),
+            ('workflow_dispatch', MAIN, PROJECT, 'v3.002'),
+            ('workflow_dispatch', branch, PROJECT, 'v3.002'),
+            ('workflow_dispatch', branch, 'example/fork', ''),
+            ('workflow_dispatch', 'refs/heads/release/3.001', PROJECT, ''),
+            ('push', branch, PROJECT, ''), ('pull_request', branch, PROJECT, ''),
+        ]:
+            with self.assertRaises(ValueError):
+                decide(event, ref, repo, '3.002', requested=tag, stage_candidate=True)
+
     def test_invalid(self):
         for version in ('3.0', 'v3.001', '3.001-rc', '03.100', '32768.000', '3.001\nmode=release'):
             with self.assertRaises(ValueError):
