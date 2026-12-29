@@ -7,6 +7,12 @@ const styles=[
 ];
 const opposite=document.querySelector('.reverse article+article');
 for(const line of document.querySelectorAll('.reverse article:first-child :is(h3,p)'))opposite.append(line.cloneNode(true));
+// Give each region's glyph its own origin, independent of text-run rounding in print.
+for(const row of document.querySelectorAll('.local-forms b')){
+ row.replaceChildren(...Array.from(row.textContent,ch=>{
+  const cell=document.createElement('span');cell.textContent=ch;return cell;
+ }));
+}
 const extensions=/* GROUPS */{};
 for(const [letter,chars] of Object.entries(extensions)){
  const count=[...chars].length;

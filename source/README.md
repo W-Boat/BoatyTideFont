@@ -45,7 +45,7 @@ python -B -X utf8 source/glyph.py replace 400 '@ja/骨' edits/bone-ja.glif
 - `build.py` 从 GLIF 重建坐标、字形数、水平度量和编码。TTX 中的部分值是模板占位，实际版本、许可、总数和相应范围在编译时更新。`fontdata.py` 管理版本、元数据及 WOFF2 压缩。
 - `locale302.py` 根据各档 GPOS 的特性索引添加锚点，按 `ccmp`、JAN `locl` 及 `vert`、`vrt2` 处理组合和竖排，写入 `cmap` 格式 14 与纵向度量。全角字的纵向原点为 880，步长为 1,000，零宽附标步长为 0。
 - `data/layout.json` 中 `alias` 将可读别名映射为实际字名，`uncoded` 为无编码字清单。`ccmp` 的键由两个以空格分开的字名组成。`uvs` 的键是选择符的十进制码位，值为基字码位和目标字名组成的二元组，`null` 表示默认映射。`grade` 标记参与墨色变化的无编码字形及其参考码位。
-- `data/anchors-*.json` 保存每档附标与六类基字锚点。`data/jp-index.json` 保存日文汉字和异体对应的日文字源编号。`data/sources.json` 记录上游来源、历史基线和校验值。3.003 从 [3.002 定稿](../releases/v3.002.sha256)继续修订。字源编号与成品的 GID 分开使用。
+- `data/anchors-*.json` 保存每档附标与六类基字锚点。`data/jp-index.json` 保存日文汉字和异体对应的日文字源编号。`data/sources.json` 记录上游来源、历史基线和校验值。发布前核对 [3.003 定稿](../releases/v3.003.sha256)。字源编号与成品的 GID 分开使用。
 - `math302.py` 以轮廓构造方式给出 75 个符号。`glyph(400, '∫', 1000)` 返回单个简单二次字形。数学符号的母稿与生成器同步保存，直接修改 GLIF 后如要继续通过逐点比对，应同步更新绘制参数。
 - `grade.py` 在常规档上生成 GRAD 双向控制点偏移，保留水平进宽。对原有偏移会产生交叉的汉字，先保留邻近笔画的间隙，再测试其余点能否移动。半角假名保持 500 单位进宽。`geometry.py` 和 `outline.py` 用于检查方向、交叉和重复点。
 

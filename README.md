@@ -25,7 +25,7 @@
 
 中日文字形以与思源黑体同源的 [Noto Sans CJK SC 和 JP 2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004) 为底稿。五档字重分别调整部件间距与字内留白。[查看字形细节](https://w-boat.github.io/BoatyTideFont/#features)
 
-3.003 重绘了假名的转角、收笔和浊点，也调整了日文汉字中三点水和走之的点画。默认使用简体中文写法，指定日语后可切换地区字形。五档字重与可变墨色版均支持日文横排、竖排及异体字。每次发行的完整字表和排版变更见[更新记录](HISTORY.md)。
+3.003 分字重疏开中文笔画的间隙，重绘假名的转角、收笔和浊点，调整日文汉字中三点水和走之的点画。默认使用简体中文写法，指定日语后可切换地区字形。五档字重与可变墨色版均支持日文横排、竖排及异体字。[查看十页字样](releases/v3.003.pdf) · [更新记录](HISTORY.md)
 
 ## 字体预览
 
@@ -41,7 +41,9 @@
   </picture>
 </p>
 
-[![日文竖排校样](releases/v3.003/vertical.png)](https://w-boat.github.io/BoatyTideFont/#try)
+[![五档字重的中文、英语、数字及多语种混排](releases/v3.003/weights.png)](releases/v3.003.pdf)
+
+[![从右到左排印的五档日文竖排校样](releases/v3.003/vertical.png)](https://w-boat.github.io/BoatyTideFont/#try)
 
 ## 收字范围
 
@@ -66,7 +68,7 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 已收录 | 158 | 6,879 | 6,067 | 8,797 | 2,436 | 7,484 |
 
-JIS X 0213 第一面包含 25 组双码序列。选择日语作为文字语言后，支持 `locl` 的排版软件可对 8,762 个码位切换地区字形。另有 290 条竖排替换、227 组组合字形和 14,787 个变体序列。对应关系详见[排版索引](releases/v3.002/layout.txt)。
+JIS X 0213 第一面包含 25 组双码序列。选择日语作为文字语言后，支持 `locl` 的排版软件可对 8,762 个码位切换地区字形。另有 290 条竖排替换、227 组组合字形和 14,787 个变体序列。对应关系详见[排版索引](releases/v3.003/layout.txt)。
 
 ### 其他文字与符号
 
@@ -78,13 +80,12 @@ JIS X 0213 第一面包含 25 组双码序列。选择日语作为文字语言�
 
 | 版本 | 主要改动 | 逐字记录 |
 | --- | --- | --- |
-| [3.003](https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.003) | 重绘 622 个假名字形，调整 505 个日语地区字形，修整 461 个规范汉字，补入 6 个字符。8,105 个规范汉字均可调节墨色 | [调整与新增字表](releases/v3.003.md) · [图示和校样](downloads/BoatyTide-Update.zip) |
-| [3.002](https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.002) | 分字重调整 1,539 个汉字，新增 2,157 个码位，重绘 73 个数学符号，加入日语地区字形、竖排与异体字 | [调整与新增字表](releases/v3.002.md) · [图示和校样](https://github.com/W-Boat/BoatyTideFont/releases/download/v3.002/BoatyTide-Update.zip) |
+| [3.003](https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.003) | 较 3.001 新增 2,163 个码位，分档修整 1,953 个原有统一汉字、重绘 622 个假名字形和 73 个原有数学符号。加入日文地区字形、竖排与异体字，8,105 个规范汉字均可调节墨色 | [调整与新增字表](releases/v3.003.md) · [五档图示和校样](downloads/BoatyTide-Update.zip) |
 | [3.001](https://github.com/W-Boat/BoatyTideFont/releases/tag/v3.001) | 增补基本区末尾 16 字，首次在 GitHub 发布 | [本版记录](releases/v3.001.md) |
 
 ## 下载与安装
 
-当前字体版本为 **3.003**。可在 [GitHub Releases](https://github.com/W-Boat/BoatyTideFont/releases/latest) 获取正式版。日常排版下载桌面字体包即可。
+当前字体版本为 **3.003**，仍处于开发预览阶段。可在 [GitHub Releases](https://github.com/W-Boat/BoatyTideFont/releases/latest) 下载，通过 [Issue](https://github.com/W-Boat/BoatyTideFont/issues/new) 反馈问题。日常排版下载桌面字体包即可。
 
 | 用途 | 文件 | 内容 |
 | --- | --- | --- |

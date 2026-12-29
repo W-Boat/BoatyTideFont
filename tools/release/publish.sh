@@ -71,12 +71,17 @@ from pathlib import Path
 import re, sys
 tag = sys.argv[1]
 files = {'OFL.txt', 'Unicode-LICENSE.txt', 'VERSION', f'releases/{tag}.pdf',
-         f'releases/{tag}.md', f'releases/{tag}/changes.txt'}
+         f'releases/{tag}.md', f'releases/{tag}/changes.txt', f'releases/{tag}/layout.txt',
+         f'releases/{tag}/refinement.txt'}
+notes = Path(f'releases/{tag}.md').read_text('utf-8')
+if not (notes.startswith('> [!CAUTION]\n> ') and '开发预览版' in notes.splitlines()[1]
+        and 'https://github.com/W-Boat/BoatyTideFont/issues/new' in notes.splitlines()[1]):
+    sys.exit('The developer preview warning or the issue link is missing')
 for path in ('source/data/*.json', 'source/masters/*.ttx', 'source/masters/*.ufoz',
              'fonts/ttf/*.ttf', 'fonts/web/*.woff2', 'fonts/grade/*.ttf', 'fonts/grade/*.woff2'):
     files.update(p.as_posix() for p in Path('.').glob(path))
 files.update(f'releases/{tag}/{name}.png' for name in
-             ('cover', 'hiragana', 'katakana', 'kanji', 'vertical', 'weights', 'chinese', 'grade'))
+             ('cover', 'chinese', 'hiragana', 'katakana', 'kanji', 'variants', 'vertical', 'weights', 'math', 'grade'))
 rows = Path(f'releases/{tag}.sha256').read_text('ascii').splitlines()
 if (len(rows) != len(files) or not all(re.fullmatch(r'[0-9a-f]{64}  [\w./-]+', row) for row in rows)
         or {row[66:] for row in rows} != files):
