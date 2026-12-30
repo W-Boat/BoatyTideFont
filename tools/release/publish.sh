@@ -35,13 +35,17 @@ fi
 # Only tracked public data and the explicitly listed new release files are allowed.
 incoming=$RUNNER_TEMP/boaty-dist
 if [[ -n $(find "$incoming" -type l -print -quit) ]]; then exit 1; fi
-if [[ $TAG == v3.003 ]]; then
+assets=(downloads/BoatyTide-{TTF,Web,Grade,Offline}.zip)
+if [[ $TAG == v3.002 || $TAG == v3.003 ]]; then
+  assets+=(downloads/BoatyTide-Update.zip)
+fi
+if [[ $TAG == v3.003 || -n ${CANDIDATE_RUN:-} ]]; then
   # An incomplete artifact must never inherit old files from the checkout.
   git ls-files -z -- README.md index.html fonts/README.md glyphs/catalog.js \
     'fonts/ttf/*.ttf' 'fonts/web/*.woff2' 'fonts/grade/*.ttf' 'fonts/grade/*.woff2' \
     'assets/*.png' 'assets/*.svg' 'assets/*.woff2' assets/coverage.js assets/outlines.js \
     'manual/book-*.woff2' manual/index.html manual/inside.webp manual/BoatyTide.pdf \
-    'specimens/*.pdf' 'specimens/*.svg' 'specimens/*.docx' 'downloads/BoatyTide-*.zip' \
+    'specimens/*.pdf' 'specimens/*.svg' 'specimens/*.docx' "${assets[@]}" \
     downloads/SHA256SUMS.txt 'tools/site/buttons/*.svg' 'tools/site/badges/*.svg' \
     | LC_ALL=C sort -z > "$RUNNER_TEMP/boaty-expected"
   find "$incoming" -type f -printf '%P\0' | LC_ALL=C sort -z > "$RUNNER_TEMP/boaty-received"
@@ -59,11 +63,16 @@ while IFS= read -r -d '' path; do
   if [[ $rel != downloads/SHA256SUMS.txt && ! ( ( $TAG == v3.002 || $TAG == v3.003 ) && $rel == downloads/BoatyTide-Update.zip ) ]]; then
     git ls-files --error-unmatch -- "$rel" >/dev/null
   fi
-  cp -- "$path" "$rel"
-  git add -- "$rel"
+  if [[ -n ${CANDIDATE_RUN:-} ]]; then
+    # Promotion may only publish the exact bytes already reviewed on main.
+    [[ $target == refs/heads/main && $GITHUB_EVENT_NAME == push && $CANDIDATE_RUN =~ ^[1-9][0-9]*$ ]]
+    cmp -- "$path" "$rel"
+  else
+    cp -- "$path" "$rel"
+    git add -- "$rel"
+  fi
 done < <(find "$incoming" -type f -print0)
 
-assets=(downloads/BoatyTide-{TTF,Web,Grade,Offline}.zip)
 if [[ $TAG == v3.003 ]]; then
   # Check the full inventory before interpreting paths in the checksum file.
   python3 - "$TAG" <<'PY'
@@ -90,7 +99,6 @@ PY
 fi
 if [[ $TAG == v3.002 || $TAG == v3.003 ]]; then
   sha256sum --strict -c "releases/$TAG.sha256"
-  assets+=(downloads/BoatyTide-Update.zip)
 fi
 assets+=(specimens/Atlas.pdf specimens/Ferry.docx downloads/SHA256SUMS.txt)
 for path in "${assets[@]}"; do [[ -s "$incoming/$path" ]]; done
@@ -103,6 +111,7 @@ cp -- "${assets[@]}" "$verify/"
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 if ! git diff --cached --quiet; then
+  [[ -z ${CANDIDATE_RUN:-} ]]
   git commit -m "更新舟汐体 ${TAG#v} 的字体、字样与下载包"
   git push origin "HEAD:$target"
 fi

@@ -46,9 +46,14 @@ jobs:
     name: 核实版本与触发条件
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       tag: ${{ steps.plan.outputs.tag }}
+      candidate_run: ${{ steps.reuse.outputs.run }}
+      candidate_artifact: ${{ steps.reuse.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,9 +69,17 @@ jobs:
           python3 tools/release/test_plan.py
           python3 tools/release/plan.py
           bash -n tools/release/publish.sh
+      - name: 查找已验收的同一棵 Git 文件树
+        id: reuse
+        if: github.event_name == 'push' && steps.plan.outputs.mode == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: python3 tools/release/reuse.py
 
   fonts:
     needs: plan
+    if: needs.plan.outputs.candidate_run == ''
     name: 编译 ${{ matrix.weight }} · ${{ matrix.style }}${{ matrix.weight == 400 && ' + GRAD' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -326,9 +339,20 @@ jobs:
           path: ${{ runner.temp }}/boaty-dist
           digest-mismatch: error
       - name: 只更新当前候选分支
+        id: staged
         env:
           TAG: ${{ needs.plan.outputs.tag }}
-        run: bash tools/release/publish.sh --candidate
+        run: |
+          bash tools/release/publish.sh --candidate
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - name: 记录验收通过的版本和完整文件树
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BoatyTide-approved-${{ needs.plan.outputs.tag }}-${{ steps.staged.outputs.tree }}
+          path: downloads/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 5
+          overwrite: true
 
   release:
     name: 同步成品并发布 Release
@@ -336,7 +360,7 @@ jobs:
     if: >-
       github.repository == 'W-Boat/BoatyTideFont' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      needs.plan.outputs.mode == 'release'
+      needs.plan.outputs.mode == 'release' && needs.plan.outputs.candidate_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -344,8 +368,34 @@ jobs:
     steps:
       - *sync-checkout
       - *sync-download
-      - name: 同步成品，核对草稿附件并发布
+      - &publish-release
+        name: 同步成品，核对草稿附件并发布
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
+          CANDIDATE_RUN: ${{ needs.plan.outputs.candidate_run }}
         run: bash tools/release/publish.sh
+
+  promote:
+    name: 复用已验收的候选制品并发布 Release
+    needs: plan
+    if: >-
+      github.repository == 'W-Boat/BoatyTideFont' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' && needs.plan.outputs.mode == 'release' &&
+      needs.plan.outputs.candidate_run != '' && needs.plan.outputs.candidate_artifact != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - *sync-checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.plan.outputs.candidate_run }}
+          artifact-ids: ${{ needs.plan.outputs.candidate_artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/boaty-dist
+          digest-mismatch: error
+      - *publish-release

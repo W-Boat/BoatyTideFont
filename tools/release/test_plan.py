@@ -2,6 +2,7 @@
 import unittest
 
 from plan import MAIN, PROJECT, decide, version_number
+from reuse import find
 
 
 class ReleasePlan(unittest.TestCase):
@@ -58,6 +59,60 @@ class ReleasePlan(unittest.TestCase):
                 version_number(version)
         with self.assertRaises(ValueError):
             decide('push', MAIN, PROJECT, '3.000', '3.001')
+
+
+class CandidateReuse(unittest.TestCase):
+    def setUp(self):
+        self.tag, self.tree = 'v3.003', 'b' * 40
+        self.origin = dict(id=123, head_sha='a' * 40, head_branch='release/3.003',
+                           repository_id=1, head_repository_id=1)
+        self.receipt = dict(name='BoatyTide-approved-' + self.tag + '-' + self.tree,
+                            expired=False, workflow_run=self.origin)
+        self.run = dict(**self.origin, repository=dict(full_name=PROJECT), head_repository=dict(full_name=PROJECT),
+                        path='.github/workflows/font.yml', event='workflow_dispatch', conclusion='success')
+        self.sync = dict(name='将已校验的制品同步到候选分支', conclusion='success', run_id=123, head_sha='a' * 40)
+        self.item = dict(name='BoatyTide-' + self.tag, workflow_run=dict(self.origin), id=456,
+                         expired=False, size_in_bytes=100, digest='sha256:' + 'c' * 64)
+        self.routes = {'actions/artifacts?name=' + self.receipt['name'] + '&per_page=10': dict(artifacts=[self.receipt]),
+                       'actions/runs/123': self.run,
+                       'actions/runs/123/jobs?filter=latest&per_page=100': dict(total_count=1, jobs=[self.sync]),
+                       'actions/runs/123/artifacts?per_page=100': dict(total_count=1, artifacts=[self.item])}
+
+    def lookup(self, tree=None, history=True):
+        return find(self.tag, tree or self.tree, lambda p: self.routes.get(p, {'artifacts': []}),
+                    lambda sha: history and sha == 'a' * 40)
+
+    def test_same_tree(self):
+        self.assertEqual(self.lookup(), (123, 456))
+        self.assertIsNone(self.lookup(tree='c' * 40))
+        self.assertIsNone(self.lookup(history=False))
+
+    def test_untrusted_or_unavailable(self):
+        for target, field, value in [
+            (self.receipt, 'expired', True), (self.origin, 'head_repository_id', 2),
+            (self.run, 'head_branch', 'main'), (self.run, 'head_sha', 'e' * 40),
+            (self.run, 'event', 'pull_request'), (self.run, 'path', '.github/workflows/other.yml'),
+            (self.run, 'conclusion', 'cancelled'), (self.sync, 'conclusion', 'skipped'),
+            (self.item, 'expired', True), (self.item, 'digest', ''), (self.item, 'id', '123'),
+            (self.item, 'name', 'BoatyTide-v3.002'), (self.item, 'workflow_run', {'id': 234})
+        ]:
+            with self.subTest(field=field, value=value):
+                old = target[field]
+                target[field] = value
+                self.assertIsNone(self.lookup())
+                target[field] = old
+
+    def test_ambiguous(self):
+        group = self.routes['actions/runs/123/artifacts?per_page=100']
+        group.update(total_count=2, artifacts=[self.item, dict(self.item, id=789)])
+        self.assertIsNone(self.lookup())
+
+    def test_partial_or_failed_run(self):
+        group = self.routes['actions/runs/123/jobs?filter=latest&per_page=100']
+        group['total_count'] = 2
+        self.assertIsNone(self.lookup())
+        group['jobs'].append(dict(self.sync, name='build', conclusion='failure'))
+        self.assertIsNone(self.lookup())
 
 
 if __name__ == '__main__':
